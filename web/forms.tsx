@@ -3,14 +3,27 @@ import { X, LoaderCircle, ShieldCheck, Info } from 'lucide-react';
 import { api, today, inr } from './api';
 import type { Row, Snapshot } from './api';
 
-type Field={name:string;label:string;type?:string;options?:{value:string;label:string}[];value?:string;required?:boolean;hint?:string;min?:string;max?:string;step?:string};
+type Field={name:string;label:string;type?:string;options?:{value:string;label:string}[];value?:string;required?:boolean;hint?:string;min?:string;max?:string;step?:string;placeholder?:string};
 export type Action={kind:string;record?:Row};
 const option=(value:string,label?:string)=>({value,label:label||value});
 
-export function Dialog({title,subtitle,onClose,children,wide=false}:{title:string;subtitle?:string;onClose:()=>void;children:React.ReactNode;wide?:boolean}) {
+function placeholder(field:Field) {
+  if(field.placeholder)return field.placeholder;
+  if(field.type==='number')return ['lots','lot_size','quantity'].includes(field.name)?'Enter quantity':'0.00';
+  if(field.type==='password')return 'At least 12 characters';
+  if(field.type==='email')return 'Email address';
+  if(field.name==='name')return 'Enter their full name';
+  if(field.name==='company')return 'Enter the company name';
+  if(field.name.includes('reference'))return 'UTR, bank or document reference';
+  if(field.name==='official_url')return 'https://';
+  if(field.type==='textarea')return 'Add useful context';
+  return `Enter ${field.label.toLowerCase()}`;
+}
+
+export function Dialog({title,subtitle,onClose,children,wide=false,dismissible=true}:{title:string;subtitle?:string;onClose:()=>void;children:React.ReactNode;wide?:boolean;dismissible?:boolean}) {
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const el=ref.current;el?.showModal();const viewport=window.visualViewport;const fit=()=>{el?.style.setProperty('--dialog-viewport-height',`${viewport?.height??window.innerHeight}px`);el?.style.setProperty('--dialog-viewport-top',`${viewport?.offsetTop??0}px`);};fit();viewport?.addEventListener('resize',fit);viewport?.addEventListener('scroll',fit);window.addEventListener('resize',fit);return()=>{viewport?.removeEventListener('resize',fit);viewport?.removeEventListener('scroll',fit);window.removeEventListener('resize',fit);el?.close();};},[]);
-  return <dialog ref={ref} className={wide?'dialog wide':'dialog'} onCancel={onClose} onClick={e=>{if(e.target===e.currentTarget)onClose();}}><header><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div><button className="icon-button" onClick={onClose} aria-label="Close dialog"><X size={20}/></button></header>{children}</dialog>;
+  return <dialog ref={ref} className={wide?'dialog wide':'dialog'} onCancel={e=>{e.preventDefault();if(dismissible)onClose();}} onClick={e=>{if(dismissible&&e.target===e.currentTarget)onClose();}}><header><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div><button className="icon-button" disabled={!dismissible} onClick={onClose} aria-label="Close dialog"><X size={20}/></button></header>{children}</dialog>;
 }
 
 export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snapshot;onClose:()=>void;onDone:()=>Promise<void>}) {
@@ -25,7 +38,7 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
     fields=[{name:'name',label:'Full name',value:r.name},{name:'phone',label:'Phone number',required:false,value:r.phone},{name:'status',label:'Profile status',options:options(['Active','Inactive']),value:r.status||'Active'},{name:'notes',label:'Internal notes',type:'textarea',required:false,value:r.notes}];
   } else if(kind==='ipo') {
     title=r.id?'Edit IPO':'Add an IPO';description='Enter verified issue information. There is no live market feed.';path='/ipos'+(r.id?'/'+r.id:'');method=r.id?'PATCH':'POST';
-    fields=[{name:'company',label:'Company name',value:r.company},{name:'symbol',label:'Short label / symbol',value:r.symbol||'IPO'},
+    fields=[{name:'company',label:'Company name',value:r.company},{name:'symbol',label:'Short label / symbol',value:r.symbol||''},
       {name:'category',label:'Issue category',options:options(['Mainboard','SME']),value:r.category||'Mainboard'},
       ...['open_date','close_date','allotment_date','listing_date'].map(name=>({name,label:{open_date:'Opening date',close_date:'Closing date',allotment_date:'Allotment date',listing_date:'Listing date'}[name]!,type:'date',value:r[name]||today()})),
       {name:'price_low',label:'Lower issue price (₹)',type:'number',step:'0.01',min:'0.01',value:r.price_low},{name:'price',label:'Upper issue price (₹)',type:'number',step:'0.01',min:'0.01',value:r.price},
@@ -40,8 +53,8 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
       {name:'beneficial_owner_id',label:'Beneficial owner',options:people},{name:'reference',label:'Unique application reference'},
       {name:'applied_date',label:'Application date',type:'date',value:today()},{name:'lots',label:'Lots applied',type:'number',min:'1',step:'1',value:'1'},
       {name:'bid',label:'Bid price per share (₹)',type:'number',step:'0.01',min:'0.01'},
-      {name:'participant_percent',label:'Participant profit share (%)',type:'number',step:'0.01',min:'0',max:'100',value:'40'},
-      {name:'owner_percent',label:'Capital provider profit share (%)',type:'number',step:'0.01',min:'0',max:'100',value:'60'},
+      {name:'participant_percent',label:'Participant profit share (%)',type:'number',step:'0.01',min:'0',max:'100'},
+      {name:'owner_percent',label:'Capital provider profit share (%)',type:'number',step:'0.01',min:'0',max:'100'},
       {name:'loss_percent',label:'Participant loss share (%)',type:'number',step:'0.01',min:'0',max:'100',value:'0',hint:'A separate loss agreement is required. 0% means the capital provider bears losses.'},
       {name:'agreement_reference',label:'Profit agreement reference'},{name:'loss_reference',label:'Separate loss agreement reference'},
       {name:'effective_date',label:'Agreement effective date',type:'date',value:today()},{name:'notes',label:'Notes',type:'textarea',required:false}];
@@ -106,5 +119,5 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
       await api(path,body,method); await onDone();onClose();
     }catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
-  return <Dialog title={title} subtitle={description} onClose={onClose}><form onSubmit={submit} className="entry-form"><div className="form-fields">{fields.map(f=><label className={f.type==='textarea'||f.type==='checkbox'?'full':''} key={f.name}><span>{f.label}{f.required===false&&<small> Optional</small>}</span>{f.options?<select name={f.name} required={f.required!==false} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}>{f.options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:f.type==='textarea'?<textarea name={f.name} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}/>:<input name={f.name} type={f.type||'text'} required={f.required!==false} min={f.min} max={f.max} step={f.step} minLength={f.type==='password'?12:undefined} maxLength={f.type==='textarea'?5000:250} checked={f.type==='checkbox'?Boolean(values[f.name]):undefined} value={f.type==='checkbox'?undefined:values[f.name]} onChange={e=>setValues({...values,[f.name]:f.type==='checkbox'?e.target.checked:e.target.value})}/>} {f.hint&&<small className="hint">{f.hint}</small>}</label>)}</div>{error&&<div className="error" role="alert"><Info size={18}/>{error}</div>}<footer><span><ShieldCheck size={15}/> Audited on save</span><button type="button" className="button secondary" onClick={onClose}>Cancel</button><button className="button primary" disabled={busy}>{busy?<LoaderCircle className="spin" size={16}/>:null}{busy?'Saving…':'Save record'}</button></footer></form></Dialog>;
+  return <Dialog title={title} subtitle={description} onClose={onClose} dismissible={!busy}><form onSubmit={submit} className="entry-form" aria-busy={busy}><div className="form-fields">{fields.map(f=><label className={f.type==='textarea'||f.type==='checkbox'?'full':''} key={f.name}><span>{f.label}{f.required===false&&<small> Optional</small>}</span>{f.options?<select disabled={busy} name={f.name} required={f.required!==false} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}>{f.options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:f.type==='textarea'?<textarea disabled={busy} placeholder={placeholder(f)} name={f.name} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}/>:<input disabled={busy} placeholder={placeholder(f)} name={f.name} type={f.type||'text'} required={f.required!==false} min={f.min} max={f.max} step={f.step} minLength={f.type==='password'?12:undefined} maxLength={f.type==='textarea'?5000:250} checked={f.type==='checkbox'?Boolean(values[f.name]):undefined} value={f.type==='checkbox'?undefined:values[f.name]} onChange={e=>setValues({...values,[f.name]:f.type==='checkbox'?e.target.checked:e.target.value})}/>} {f.hint&&<small className="hint">{f.hint}</small>}</label>)}</div>{error&&<div className="error" role="alert"><Info size={18}/>{error}</div>}<footer><span><ShieldCheck size={15}/> Audited on save</span><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Cancel</button><button className="button primary" disabled={busy}>{busy?<LoaderCircle className="spin" size={16}/>:null}{busy?'Saving…':'Save record'}</button></footer></form></Dialog>;
 }

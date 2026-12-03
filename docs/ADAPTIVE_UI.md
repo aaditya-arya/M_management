@@ -11,12 +11,12 @@ See [Android's adaptive layout guidance](https://developer.android.com/develop/a
   their container. Mobile dialog actions follow the visible viewport when the
   keyboard reduces it. Touch controls have larger targets and mobile form text
   avoids automatic input zoom.
-- Android keeps bottom navigation on narrow portrait windows, and uses a side
+- Android uses a floating navigation dock on narrow portrait windows, and uses a side
   rail at 600dp or wider, or in short landscape windows at least 480dp wide.
   Navigation uses the available window rather than a device model or orientation
   lock. Compact headers leave more room for records on short/narrow windows.
-  At enlarged text sizes, bottom navigation gives the selected destination more
-  space and shows its label; all five icons retain accessibility names.
+  The dock shows the selected destination inline at normal text sizes and on
+  its own line at enlarged sizes; all five icons retain accessibility names.
 - Monetary summary pairs stack with enlarged text on narrow Android windows.
   Amount sizing recalculates when window width or font scale changes; unusually
   long amounts can wrap so digits remain available.
@@ -29,7 +29,7 @@ See [Android's adaptive layout guidance](https://developer.android.com/develop/a
 
 ## Automated validation
 
-Web: 13 browser tests plus six exact-paise presentation tests and a production
+Web: 16 browser tests plus six exact-paise presentation tests and a production
 build. The responsive sweep visits all 11 main destinations at each size below,
 checking page overflow and card containment. Additional cases cover enlarged
 text, dark landscape dialogs, expanded ledger entries, touch target dimensions
@@ -47,13 +47,14 @@ it does not reproduce every browser's keyboard implementation.
 | Tablet landscape | 1024 × 768 |
 | Desktop | 1440 × 900 |
 
-Android: eight existing JVM calculation/formatting tests plus six Compose UI
+Android: eight existing JVM calculation/formatting tests plus eight Compose UI
 tests using Robolectric SDK 35 with native graphics. These execute the actual
 composables with fictional balanced records, without API calls or financial
 writes. Coverage includes 320dp login/forms, 390dp primary destinations and
 reports, 800dp tablet navigation and ledger expansion/source details, 800 × 360dp
 dark landscape entry, 1.8× text search/navigation, and saved-state restoration of
-capital form values and verification. Debug APK assembly is checked separately.
+capital form values and verification. First-use checks cover dropdowns,
+placeholders, validation and a clean workspace. Debug APK assembly is checked separately.
 
 Generated screenshots are ignored under `artifacts/responsive-*.png` and
 `artifacts/android-ui/`. Android screenshots come from simulated native windows,

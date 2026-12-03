@@ -23,13 +23,13 @@ This is a runnable implementation with a tested accounting backend, an interacti
 The dashboard design update is documented in [DESIGN.md](DESIGN.md): both clients
 now expose ledger search, account/person/IPO/date filters, expanded source entries
 and cash-direction summaries. Its additional checks are six web presentation
-tests, 13 browser tests and 14 Android tests (eight calculation/formatting and
-six local Compose UI tests), plus both builds. Adaptive layout coverage is
+tests, 16 browser tests and 16 Android tests (eight calculation/formatting and
+eight local Compose UI tests), plus both builds. Adaptive layout coverage is
 documented in [ADAPTIVE_UI.md](ADAPTIVE_UI.md).
 
 The automated suite covers zero/one/multiple/partial allotment, partial/final exits, profit/loss/charges, independent profit/loss shares, several participants on one IPO, advances/unblocks/actual returns, partial/over settlements, duplicate requests, invalid references/quantities, participant access, database failure rollback, mobile bearer/web cookie access to the same state, rotating refresh tokens, ledger/holding reconciliation, correction dependencies and corrected re-entry. PostgreSQL-specific checks exercise deferred rejection of unbalanced journals and concurrent oversell prevention. Migration tests verify creation and immutable audits. Browser checks cover navigation, source details, real capital entry/reversal, exports, theme, mobile layout and external-change refresh. Android unit tests verify Indian currency formatting.
 
-Original backend acceptance: 36 PostgreSQL tests passed; 34 SQLite tests passed with the two PostgreSQL-only cases skipped. Current UI checks: 13 browser end-to-end tests, six web exact-paise presentation tests and 14 Android tests (including six Robolectric Compose UI tests) passed; web production build and Android debug assembly passed. Screenshots and the packaged debug APK are in `artifacts/`. The temporary PostgreSQL server was stopped; its ignored test files remain under `artifacts/pg-test/` because automatic approval blocked recursive cleanup. Backend tests use isolated databases; browser contribution tests post a compensating reversal so they do not change the demo capital balance.
+Original backend acceptance: 36 PostgreSQL tests passed; 34 SQLite tests passed with the two PostgreSQL-only cases skipped. Current UI checks: 16 browser end-to-end tests, six web exact-paise presentation tests and 16 Android tests (including eight Robolectric Compose UI tests) passed; web production build and Android debug assembly passed. Screenshots and the packaged debug APK are in `artifacts/`. The temporary PostgreSQL server was stopped; its ignored test files remain under `artifacts/pg-test/` because automatic approval blocked recursive cleanup. Backend tests use isolated databases; browser contribution tests post a compensating reversal so they do not change the demo capital balance.
 
 ## Remaining verification and operational boundaries
 
@@ -50,3 +50,29 @@ Original backend acceptance: 36 PostgreSQL tests passed; 34 SQLite tests passed 
 5. Disable connectivity, view the last encrypted snapshot, verify the offline timestamp and disabled writes, reconnect and confirm refresh.
 6. Schedule notifications with granted/denied permission, verify reminder wording and issue dates, and check application closing/allotment/listing reminders on a real device.
 7. Repeat in light/dark mode, larger system font sizes, portrait/landscape and a tablet. Review a production restore drill and obtain professional sign-off before real record entry.
+
+## Android-first testing update
+
+See [ANDROID_TESTING.md](ANDROID_TESTING.md) and [FREE_TESTING_SETUP.md](FREE_TESTING_SETUP.md).
+The installable 0.2.0 debug APK is a GitHub release asset with a public download
+manifest. Login, header and Settings expose Android installation instructions.
+The Android dock, form placeholders, verification/validation feedback and panel
+depth have been refreshed; web motion respects reduced-motion preferences.
+
+Render configuration starts an empty workspace and uses external PostgreSQL.
+Migration 0004 adds private database evidence storage for ephemeral hosts;
+metadata, bytes and audit commit atomically. Prior filesystem evidence still
+requires its original volume/backup. No hosted application or cloud database
+has been provisioned; user-owned Render/Neon project setup is still required.
+
+Final verification for this update: 40 PostgreSQL backend tests passed, including
+clean-workspace bootstrap, migration 0004, durable evidence access/isolation and
+rollback. Six web calculation tests and 16 Android tests passed. Web browser
+coverage includes responsive sizing, install access before/after login, reduced
+motion and pending/failed submission behavior. Both client builds passed; the
+public APK was downloaded and its size and SHA-256 matched the manifest. The
+Docker image itself remains unbuilt locally because Docker Engine is unavailable.
+
+Successful API responses now wait for database commit before reaching either
+client. A regression test observes the ASGI response boundary to verify that
+commit completes first, preventing immediate post-login/read-after-save races.

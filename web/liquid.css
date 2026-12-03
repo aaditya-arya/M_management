@@ -1,0 +1,57 @@
+/* Translucent surfaces keep figures crisp, with layered highlights for depth. */
+:root { --glass: color-mix(in srgb, var(--surface) 85%, transparent); --glass-edge: color-mix(in srgb, white 75%, var(--border)); }
+body { background: radial-gradient(ellipse at 85% 0%, #badb7940, transparent 50%), radial-gradient(ellipse at 0% 85%, #a5c5bd24, transparent 55%), var(--bg); }
+.app-shell, .main-shell { background: transparent; }
+.panel, .fluid-panel, .person-card, .ipo-card, .summary-strip, .overview-glance-strip, .dialog {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 96%, transparent), var(--glass));
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 #ffffff80, 0 4px 8px #23341a04, 0 16px 38px #23341a09;
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+}
+[data-theme=dark] { --glass-edge: #ffffff19; }
+[data-theme=dark] .panel, [data-theme=dark] .fluid-panel, [data-theme=dark] .dialog { box-shadow: inset 0 1px 0 #ffffff13, 0 16px 38px #0003; }
+.topbar { background: var(--glass); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); }
+.button, .icon-button, .ledger-record-main, .form-fields input, .form-fields textarea, .form-fields select {
+  transition: transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+.button.primary { border: 1px solid #ffffff30; background-image: linear-gradient(160deg, #ffffff18, #00000008); box-shadow: inset 0 1px 0 #ffffff30, 0 5px 0 #15200d18, 0 9px 20px #1d2c1520; }
+.button.secondary, .icon-button { box-shadow: inset 0 1px 0 #ffffff66, 0 3px 8px #1d2c1507; }
+.button:not(:disabled):active, .icon-button:not(:disabled):active { transform: translateY(2px) scale(.98); box-shadow: inset 0 1px 3px #15200d20; }
+.form-fields input, .form-fields textarea, .form-fields select, .login-side input { background: color-mix(in srgb, var(--surface) 88%, transparent); border-radius: 14px; box-shadow: inset 0 2px 4px #1d2c1505; }
+.form-fields input:focus, .form-fields textarea:focus, .form-fields select:focus, .login-side input:focus { border-color: var(--green); outline: 3px solid color-mix(in srgb, var(--green) 12%, transparent); box-shadow: 0 5px 16px #1d2c150a; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; }
+dialog[open] { animation: surface-arrive 240ms cubic-bezier(.2,.8,.2,1); }
+.toast { animation: toast-arrive 260ms cubic-bezier(.2,.8,.2,1); box-shadow: 0 12px 40px #14200f28; }
+.toast svg { animation: confirm-arrive 340ms cubic-bezier(.2,1.4,.4,1); }
+.error { animation: feedback-arrive 180ms ease-out; }
+.android-install { padding: 24px; overflow-wrap: anywhere; }
+.android-release { display: flex; gap: 16px; align-items: center; }
+.android-release p { font-size: .875rem; color: var(--muted); margin: 8px 0; }
+.android-emblem { display: grid; place-items: center; min-width: 66px; height: 72px; border-radius: 22px; background: linear-gradient(145deg,#dcedbd,#b4d47a); color: #28341f; box-shadow: inset 0 2px 0 #fff9, 0 8px 20px #839c3c20; }
+.install-steps { padding-left: 22px; margin: 28px 0; display: grid; gap: 24px; }
+.install-steps li { padding-left: 6px; }
+.install-steps p { color: var(--muted); font-size: .875rem; line-height: 1.65; margin-top: 8px; }
+.workspace-address { display: flex; min-width: 0; gap: 8px; align-items: center; padding: 10px 12px; margin-top: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-alt); }
+.workspace-address code { min-width: 0; flex: 1; font-size: .875rem; }
+.install-note { color: var(--text)!important; }
+.android-download { width: 100%; justify-content: center; min-height: 50px; margin-top: 22px; }
+.download-integrity { font-size: .75rem; color: var(--muted); margin-top: 20px; }
+.download-integrity summary { cursor: pointer; }
+.download-integrity p { margin: 12px 0 5px; }
+.install-copy-status { font-size: .875rem; color: var(--green); margin-top: 12px; }
+.login-side .android-entry { width: 100%; margin-top: 18px; }
+.topbar .topbar-actions > .icon-button[aria-label="Get the Android app"] { display: inline-flex; }
+@media (max-width: 720px) { .topbar .topbar-actions > .icon-button[aria-label="Refresh records"] { display: none; } }
+.login-side { flex-direction: column; }
+.login-side > form, .login-side .android-entry { width: 100%; max-width: 400px; }
+.first-entry { display: flex; align-items: center; flex-wrap: wrap; gap: 22px; padding: 24px; margin-bottom: 20px; }
+.first-entry > div { flex: 1 1 240px; min-width: 0; }
+.first-entry h2 { font-size: 1.35rem; margin: 8px 0; }
+.first-entry p { color: var(--muted); line-height: 1.6; }
+.first-entry-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.first-entry-actions .button { flex: 1 1 180px; }
+@keyframes surface-arrive { from { opacity: 0; scale: .97; } to { opacity: 1; scale: 1; } }
+@keyframes toast-arrive { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+@keyframes confirm-arrive { from { scale: .5; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes feedback-arrive { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none!important; transition: none!important; scroll-behavior: auto!important; } }

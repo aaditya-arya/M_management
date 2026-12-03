@@ -92,3 +92,9 @@ returns, and an expandable ledger with matching filters. See the
 The website is responsive and the Android app uses adaptive navigation,
 large-text layouts, keyboard insets and saved form state. See the
 [screen-size checks and device acceptance scope](docs/ADAPTIVE_UI.md).
+
+Start an empty shared workspace using the [free Render + Neon setup](docs/FREE_TESTING_SETUP.md).
+The web app includes Android download and connection instructions.
+[Android testing build 0.2.0](https://github.com/aaditya-arya/M_management/releases/tag/android-v0.2.0-testing)
+adds a floating dock, glass-like panel/button depth, contextual placeholders and
+save feedback. Fictional fixtures remain confined to explicit demo mode.

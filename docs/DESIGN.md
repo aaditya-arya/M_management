@@ -71,11 +71,11 @@ agreements, journals or API money calculations changed in this design update.
 
 ## Validation
 
-The web production build, six exact-paise presentation tests and 13 browser
+The web production build, six exact-paise presentation tests and 16 browser
 checks cover source navigation, responsive overflow, entry/reversal, exports,
 live refresh, ledger filters, debit/credit expansion, account drill-down,
 widget preferences, workspace search and keyboard-constrained dialog actions.
-Android debug assembly, eight calculation/formatting tests and six local Compose
+Android debug assembly, eight calculation/formatting tests and eight local Compose
 UI tests cover the native presentation and interactions. See
 [ADAPTIVE_UI.md](ADAPTIVE_UI.md) for sizes, state restoration checks and the
 remaining physical-device acceptance scope.

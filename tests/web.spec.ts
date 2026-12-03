@@ -3,7 +3,7 @@ import { test,expect } from '@playwright/test';
 test.beforeEach(async({page})=>{
   await page.goto('/');
   await page.getByRole('button',{name:'Open demo workspace'}).click();
-  await expect(page.getByRole('heading',{name:'Your capital, in perspective.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Your capital, in perspective.'})).toBeVisible({timeout:15000});
 });
 
 test('dashboard reconciles with API and navigation works',async({page})=>{

@@ -92,7 +92,54 @@ test('entry actions stay within the visible viewport when a keyboard reduces it'
   const save = await dialog.getByRole('button', { name: 'Save record' }).boundingBox();
   expect(save!.y).toBeGreaterThanOrEqual(30);
   expect(save!.y + save!.height).toBeLessThanOrEqual(340);
-  const close = await dialog.getByRole('button', { name: 'Close dialog' }).boundingBox();
+  const closeButton = dialog.getByRole('button', { name: 'Close dialog' });
+  await expect.poll(async () => (await closeButton.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  const close = await closeButton.boundingBox();
   expect(close!.width).toBeGreaterThanOrEqual(44);
   expect(close!.height).toBeGreaterThanOrEqual(44);
+});
+
+
+test('Android download provides the real release and workspace address on phone', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.getByRole('button',{name:'Get the Android app',exact:true}).click();
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.getByRole('link',{name:'Download Android app'})).toHaveAttribute('href',/^https:\/\/github.com\/aaditya-arya\/M_management\/releases\/download\//);
+  await expect(dialog.getByText('IPO Ledger for Android',{exact:true})).toBeVisible();
+  await expect(dialog.locator('.workspace-address')).toContainText('http://127.0.0.1:5180');
+  expect(await dialog.evaluate(element=>getComputedStyle(element).animationName)).toBe('none');
+  await page.screenshot({path:'artifacts/android-install-web.png',animations:'disabled'});
+});
+
+test('Android installation instructions are available before sign in', async ({ context,page }) => {
+  await context.clearCookies();
+  await page.goto('/');
+  await page.getByRole('button',{name:'Get the Android app',exact:true}).click();
+  await expect(page.getByRole('dialog').getByRole('link',{name:'Download Android app'})).toBeVisible();
+});
+
+
+test('submission prevents accidental edits and dismissal and reports a failed save', async ({page})=>{
+  let complete!:()=>void;
+  const pending=new Promise<void>(resolve=>complete=resolve);
+  await page.route('**/api/v1/people',async route=>{
+    await pending;
+    await route.fulfill({status:500,contentType:'application/json',body:JSON.stringify({detail:'Could not save. Please try again.'})});
+  });
+  await page.getByRole('button',{name:'Add record',exact:true}).click();
+  await page.getByRole('button',{name:'Participant',exact:true}).click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByLabel('Full name',{exact:true}).fill('UI check - no saved record');
+  await dialog.getByRole('button',{name:'Save record',exact:true}).click();
+  try {
+    await expect(dialog.getByRole('button',{name:/^Saving/})).toBeDisabled();
+    await expect(dialog.getByLabel('Full name',{exact:true})).toBeDisabled();
+    await expect(dialog.getByRole('button',{name:'Close dialog'})).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+  } finally { complete(); }
+  await expect(dialog.getByRole('alert')).toContainText('Could not save. Please try again.');
+  await expect(dialog.getByRole('button',{name:'Save record',exact:true})).toBeEnabled();
+  await expect(page.locator('.toast')).toHaveCount(0);
 });
