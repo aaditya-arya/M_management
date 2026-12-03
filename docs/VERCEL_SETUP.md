@@ -18,7 +18,10 @@ Open https://vercel.com/new, choose **Import Git Repository**, and select
 repository root. Use the **FastAPI** framework preset; do not configure this as
 a static-only Vite project. The root `vercel.json` supplies the build command,
 Python function duration and file exclusions. Python dependencies are discovered
-through the root `requirements.txt`; `.python-version` selects Python 3.14.
+through the self-contained root `requirements.txt`; `.python-version` selects
+Python 3.14. Its pins mirror `backend/requirements.lock.txt`. Keep both lists
+aligned when dependencies change; do not replace the root list with an `-r`
+include, which failed Vercel's dependency discovery in this deployment.
 
 Add these environment variables to **Production** before clicking Deploy:
 
