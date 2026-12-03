@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import (BigInteger, Boolean, CheckConstraint, Column, Date, DateTime,
-                        ForeignKey, Index, Integer, String, Text, UniqueConstraint,
+                        ForeignKey, Index, Integer, LargeBinary, String, Text, UniqueConstraint,
                         create_engine, event)
 from sqlalchemy.orm import declarative_base, sessionmaker
 
@@ -233,6 +233,13 @@ class Attachment(Base):
     created_at = Column(DateTime, default=now)
 
 
+class AttachmentContent(Base):
+    """Private evidence bytes for hosts without persistent disks; never serialized."""
+    __tablename__ = 'attachment_contents'
+    attachment_id = Column(String(36), ForeignKey('attachments.id'), primary_key=True)
+    content = Column(LargeBinary, nullable=False)
+
+
 class Notification(Base):
     __tablename__ = 'notifications'
     id = Column(String(36), primary_key=True, default=uid)
@@ -254,6 +261,8 @@ class AuditLog(Base):
 
 
 URL = os.getenv('DATABASE_URL', 'sqlite:///./ipo-ledger-demo.db')
+if URL.startswith(('postgres://', 'postgresql://')):
+    URL = 'postgresql+psycopg://' + URL.split('://', 1)[1]
 engine = create_engine(URL, connect_args={'check_same_thread': False, 'timeout': 30} if URL.startswith('sqlite') else {}, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 

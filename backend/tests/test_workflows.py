@@ -364,3 +364,41 @@ def test_concurrent_sales_cannot_oversell(env):
     s=snap(env)
     assert s['investments'][0]['remaining_qty']==3 and s['kpis']['invested']=='300.00'
     assert s['reconciliation']['balanced'] and s['reconciliation']['holdings_match']
+
+
+def test_database_evidence_survives_filesystem_loss_and_is_private(env, monkeypatch, tmp_path):
+    from backend.app.models import AttachmentContent
+    monkeypatch.setattr(main, 'EVIDENCE_STORAGE', 'database')
+    monkeypatch.setattr(main, 'STORAGE', tmp_path / 'unused')
+    own, other = env['app'](), env['app'](person=env['other'])
+    client = env['client']
+    raw = b'%PDF-1.7\nprivate-durable-evidence'
+    def upload(app):
+        response = client.post(f"/api/v1/applications/{app['id']}/attachments", files={'file':('receipt.pdf', raw, 'application/pdf')})
+        assert response.status_code == 201, response.text
+        return response.json()['id']
+    own_id, other_id = upload(own), upload(other)
+    assert not main.STORAGE.exists()
+    assert client.get('/api/v1/attachments/' + own_id).content == raw
+    with env['factory']() as db:
+        assert db.get(AttachmentContent, own_id).content == raw
+    participant = TestClient(main.app)
+    participant.headers['X-Requested-With'] = 'IPO-Ledger'
+    participant.post('/api/v1/auth/login', json={'email':'person@test.local','password':'SecureTest!123'})
+    assert participant.get('/api/v1/attachments/' + own_id).content == raw
+    assert participant.get('/api/v1/attachments/' + other_id).status_code == 404
+    participant.close()
+
+
+def test_database_evidence_and_metadata_roll_back_together(env, monkeypatch):
+    from backend.app.models import Attachment, AttachmentContent
+    monkeypatch.setattr(main, 'EVIDENCE_STORAGE', 'database')
+    app = env['app']()
+    def fail_audit(*args, **kwargs):
+        raise RuntimeError('Simulated failed audit')
+    monkeypatch.setattr(ledger, 'audit', fail_audit)
+    response = env['client'].post(f"/api/v1/applications/{app['id']}/attachments", files={'file':('receipt.pdf', b'%PDF-1.7\nrollback', 'application/pdf')})
+    assert response.status_code == 500
+    with env['factory']() as db:
+        assert db.scalar(select(func.count()).select_from(Attachment)) == 0
+        assert db.scalar(select(func.count()).select_from(AttachmentContent)) == 0

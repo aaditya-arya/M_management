@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from . import ledger, schemas as S
 from .models import (SessionLocal, User, Participant, IPO, Application, ProfitAgreement, Investment,
                      Trade, Attachment, Notification, SessionToken, Journal, CapitalAccount,
-                     AuditLog, initialize, now, uid)
+                     AuditLog, AttachmentContent, initialize, now, uid)
 from .security import hash_password, verify_password, token_hash, new_session
 from .views import snapshot, serialize
 from .reports import report
@@ -26,12 +26,17 @@ from .reports import report
 DEMO = os.getenv('DEMO_MODE', 'true').lower() == 'true'
 SECURE = os.getenv('COOKIE_SECURE', 'false' if DEMO else 'true').lower() == 'true'
 STORAGE = Path(os.getenv('STORAGE_PATH', './storage')).resolve()
-ORIGIN = os.getenv('APP_ORIGIN', 'http://127.0.0.1:5180')
+ORIGIN = os.getenv('APP_ORIGIN') or os.getenv('RENDER_EXTERNAL_URL') or 'http://127.0.0.1:5180'
+EVIDENCE_STORAGE = os.getenv('EVIDENCE_STORAGE', 'filesystem')
 attempts = defaultdict(deque)
 
 
 @asynccontextmanager
 async def lifespan(app):
+    if os.getenv('RENDER') and not os.getenv('DATABASE_URL'):
+        raise RuntimeError('Configure an external PostgreSQL DATABASE_URL before deploying on Render')
+    if EVIDENCE_STORAGE not in ('database', 'filesystem'):
+        raise RuntimeError('EVIDENCE_STORAGE must be database or filesystem')
     from .migrate import migrate
     migrate()
     initialize()
@@ -403,18 +408,24 @@ async def upload_attachment(app_id: str, file: UploadFile = File(...), user=Depe
     if not valid:
         ledger.fail('Upload a valid PDF, PNG or JPEG')
     storage_key = uid()
-    STORAGE.mkdir(exist_ok=True, parents=True)
-    target = STORAGE / storage_key
-    target.write_bytes(content)
+    target = None
+    if EVIDENCE_STORAGE == 'filesystem':
+        STORAGE.mkdir(exist_ok=True, parents=True)
+        target = STORAGE / storage_key
+        target.write_bytes(content)
     attachment = Attachment(application_id=app_id, name=(file.filename or 'Evidence')[:200],
                             content_type=file.content_type, storage_key=storage_key,
                             sha256=hashlib.sha256(content).hexdigest(), created_by=user.id)
     db.add(attachment)
     try:
         db.flush()
+        if EVIDENCE_STORAGE == 'database':
+            db.add(AttachmentContent(attachment_id=attachment.id, content=content))
+            db.flush()
         ledger.audit(db, user, 'Evidence attached', app_id, {'attachment': attachment.id, 'sha256': attachment.sha256})
     except Exception:
-        target.unlink(missing_ok=True)
+        if target:
+            target.unlink(missing_ok=True)
         raise
     return serialize(attachment)
 
@@ -429,6 +440,11 @@ def list_attachments(app_id: str, user=Depends(current_user), db: Session = Depe
 def download_attachment(attachment_id: str, user=Depends(current_user), db: Session = Depends(db_session)):
     attachment = ledger.get(db, Attachment, attachment_id)
     scoped_application(db, user, attachment.application_id)
+    stored = db.get(AttachmentContent, attachment.id)
+    if stored:
+        from urllib.parse import quote
+        return Response(stored.content, media_type=attachment.content_type,
+                        headers={'Content-Disposition': "attachment; filename*=UTF-8''" + quote(attachment.name, safe='')})
     target = STORAGE / attachment.storage_key
     if not target.is_file():
         ledger.fail('Evidence file missing from storage. Restore it from backup.', 404)
