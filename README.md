@@ -79,3 +79,8 @@ search (Ctrl/Cmd+K) opens a person, IPO, application or source journal directly.
 
 Run `npm run test:unit` for exact-paise ledger view calculations and filtering;
 browser interaction checks remain under `npm run test:e2e`.
+
+The native Android Home and Transactions screens use the same visual priorities:
+lime capital summary, compact balances, application/participant context, period
+returns, and an expandable ledger with matching filters. See the
+[shared design and interaction guide](docs/DESIGN.md) for both clients.

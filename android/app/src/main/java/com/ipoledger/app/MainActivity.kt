@@ -25,6 +25,8 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,8 +60,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         model = ViewModelProvider(this)[LedgerModel::class.java]
         setContent {
-            MaterialTheme(colorScheme = if (model.darkMode) darkColorScheme(primary = Color(0xFFB2D399), surface = Color(0xFF1A2923), background = Color(0xFF13201B))
-                else lightColorScheme(primary = Color(0xFF28573E), secondary = Color(0xFF718962), surface = Color(0xFFFAFCF9), background = Color(0xFFF3F6F2))) {
+            LedgerTheme(dark = model.darkMode) {
                 LedgerApp(model, this)
             }
         }
@@ -86,6 +87,7 @@ class MainActivity : ComponentActivity() {
 fun LedgerApp(model: LedgerModel, activity: MainActivity) {
     var destination by remember { mutableStateOf("Home") }
     var section by remember { mutableStateOf("") }
+    var ledgerAccount by rememberSaveable { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
     var statusFilter by remember { mutableStateOf("All") }
     var selected by remember { mutableStateOf<Pair<String, JSONObject>?>(null) }
@@ -126,11 +128,17 @@ fun LedgerApp(model: LedgerModel, activity: MainActivity) {
     }
     val data = model.data
     Scaffold(topBar = {
-        TopAppBar(title = { Column { Text("ipo ledger", fontWeight = FontWeight.Bold); Text(if(data?.optBoolean("demo")==true) "DEMO WORKSPACE · INR" else "PERSONAL CAPITAL DESK", fontSize = 10.sp, letterSpacing = 1.sp) } },
-            actions = { IconButton(onClick = { model.reload() }) { Icon(Icons.Default.Refresh, "Synchronize") }; IconButton(onClick = { model.toggleTheme() }) { Icon(Icons.Default.Contrast, "Toggle theme") } })
+        TopAppBar(colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
+                    Icon(Icons.Default.StackedBarChart, null, Modifier.padding(9.dp).size(22.dp), tint = MaterialTheme.colorScheme.secondary)
+                }
+                Column { Text("ipo ledger", fontWeight = FontWeight.SemiBold, fontSize = 22.sp, letterSpacing = (-.7).sp)
+                    Text(if(data?.optBoolean("demo")==true) "DEMO WORKSPACE / INR" else "PERSONAL CAPITAL DESK", fontSize = 9.sp, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            } }, actions = { IconButton(onClick = { model.reload() }) { Icon(Icons.Default.Refresh, "Synchronize", Modifier.size(21.dp)) }; IconButton(onClick = { model.toggleTheme() }) { Icon(Icons.Default.Contrast, "Toggle theme", Modifier.size(21.dp)) } })
     }, bottomBar = {
-        NavigationBar { listOf("Home" to Icons.Default.Home, "IPOs" to Icons.Default.Business, "Applications" to Icons.Default.Description, "People" to Icons.Default.People, "More" to Icons.Default.MoreHoriz).forEach { (label, icon) ->
-            NavigationBarItem(selected = destination == label, onClick = { destination = label; section = ""; search = ""; statusFilter = "All" }, icon = { Icon(icon, label) }, label = { Text(label, fontSize = 10.sp) })
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp).clip(RoundedCornerShape(22.dp))) { listOf("Home" to Icons.Default.Home, "IPOs" to Icons.Default.Business, "Applications" to Icons.Default.Description, "People" to Icons.Default.People, "More" to Icons.Default.MoreHoriz).forEach { (label, icon) ->
+            NavigationBarItem(selected = destination == label, onClick = { destination = label; section = ""; search = ""; statusFilter = "All"; ledgerAccount = "" }, icon = { Icon(icon, label) }, label = { Text(label, fontSize = 11.sp) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = LedgerInk, indicatorColor = LedgerLime))
         } }
     }, floatingActionButton = {
         if (model.isAdmin && !model.offline) FloatingActionButton(onClick = { form = "actions" to JSONObject() }, containerColor = MaterialTheme.colorScheme.primary) { Icon(Icons.Default.Add, "Quick entry") }
@@ -149,29 +157,31 @@ fun LedgerApp(model: LedgerModel, activity: MainActivity) {
             fun person(id: String) = people.find { it.s("id") == id }?.s("name") ?: "Capital provider"
             fun issue(id: String) = ipos.find { it.s("id") == id }?.s("company") ?: "IPO"
             if (destination == "Home") {
-                LazyColumn(contentPadding = PaddingValues(18.dp, 14.dp, 18.dp, 90.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-                    item { Text("Your capital,\nin perspective.", fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold) }
-                    item { if (model.isAdmin) Metric("Total capital contributed", currency(k.s("capital")), Modifier.fillMaxWidth()) }
-                    item { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Metric("Available cash", currency(k.s("cash")), Modifier.weight(1f)); Metric("Realized P&L", currency(k.s("realized")), Modifier.weight(1f)) } }
-                    item { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Metric("Advances outstanding", currency(k.s("advances")), Modifier.weight(1f)); Metric("Capital invested", currency(k.s("invested")), Modifier.weight(1f)) } }
-                    item { Metric("Reported mandate blocks · part of advances", currency(k.s("blocked")), Modifier.fillMaxWidth()) }
-                    item { Text("A little attention needed", style = MaterialTheme.typography.titleMedium) }
-                    item { InfoCard("${apps.count { it.s("status") in listOf("Draft", "Submitted", "Mandate Pending", "Block Confirmed", "Allotment Pending") }} pending applications", "Review approvals and allotment outcomes", { destination = "Applications" }) }
-                    item { InfoCard("${currency(k.s("payable"))} pending profit", "Verified settlements remain separate from capital returns", { destination = "More"; section = "Settlements" }) }
-                    item { Text("Dates on your radar", style = MaterialTheme.typography.titleMedium) }
-                    items(ipos.filter { it.s("close_date") >= LocalDate.now(ZoneId.of("Asia/Kolkata")).toString() }.sortedBy { it.s("open_date") }.take(4)) { ipo ->
-                        InfoCard(ipo.s("company"), "${ipo.s("status")} · closes ${ipo.s("close_date")}", { selected = "ipo" to ipo })
-                    }
-                    item { Text("Recent transactions", style = MaterialTheme.typography.titleMedium) }
-                    items(data.rows("journals").take(5)) { j -> InfoCard(j.s("kind"), "${currency(j.s("amount"))} · ${j.s("date")}", { selected = "journal" to j }) }
-                }
+                LedgerHome(model,
+                    onNavigate = { next, target -> destination = next; section = target; search = ""; statusFilter = "All"; ledgerAccount = "" },
+                    onStatus = { status -> destination = "Applications"; section = ""; statusFilter = status; search = "" },
+                    onAccount = { account -> destination = "More"; section = "Transactions"; ledgerAccount = account },
+                    onOpen = { kind, row -> selected = kind to row }, onAction = { kind, row -> form = kind to row })
             } else if (destination == "More" && section.isBlank()) {
                 LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(listOf("Capital", "Investments", "Trades", "Settlements", "Transactions", "Reconciliation", "Reports")) { label -> InfoCard(label, "View synchronized records", { section = label; search = "" }) }
+                    items(listOf("Capital", "Investments", "Trades", "Settlements", "Transactions", "Reconciliation", "Reports")) { label -> InfoCard(label, when (label) {
+                        "Capital" -> "Cash ${currency(k.s("cash"))} / advances ${currency(k.s("advances"))}"
+                        "Investments" -> "${data.rows("investments").sumOf { it.optInt("remaining_qty") }} shares / cost ${currency(k.s("invested"))}"
+                        "Trades" -> "${data.rows("trades").size} recorded exits / ${currency(k.s("receivables"))} awaiting receipt"
+                        "Settlements" -> "${currency(k.s("payable"))} still payable to participants"
+                        "Transactions" -> "${data.rows("journals").size} source journals / search, filter and expand"
+                        "Reconciliation" -> "${data.optJSONObject("reconciliation")?.rows("issues")?.size ?: 0} items requiring attention"
+                        else -> "Capital, IPO, people, P&L, settlement and complete-ledger statements"
+                    }, { section = label; search = ""; ledgerAccount = "" }) }
                     item { InfoCard("Appearance", if (model.darkMode) "Dark mode" else "Light mode", { model.toggleTheme() }) }
                     item { InfoCard("Biometric lock", if (model.biometricEnabled) "Enabled · tap to disable" else "Authenticate to enable", { if (model.biometricEnabled) model.enableBiometrics(false) else activity.biometric { model.enableBiometrics(true) } }) }
                     item { InfoCard("Schedule local reminders", "Opening, closing, allotment, listing and pending work", { if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else info = "${scheduleReminders(activity, model)} reminders scheduled" }) }
                     item { TextButton(onClick = { model.logout() }) { Text("Sign out") } }
+                }
+            } else if (destination == "More" && section in listOf("Transactions", "Capital")) {
+                LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 90.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                    item { Row(verticalAlignment = Alignment.CenterVertically) { IconButton(onClick = { section = ""; ledgerAccount = "" }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }; Text(section, style = MaterialTheme.typography.headlineSmall) } }
+                    item { key(ledgerAccount) { NativeLedger(data, initialAccount = ledgerAccount, onOpen = { kind, row -> selected = kind to row }, onReport = { section = "Reports" }) } }
                 }
             } else if (section == "Reports") {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
@@ -186,7 +196,7 @@ fun LedgerApp(model: LedgerModel, activity: MainActivity) {
                     Text(section.ifBlank { destination }, style = MaterialTheme.typography.headlineSmall)
                 }
                 OutlinedTextField(search, { search = it }, label = { Text("Search records") }, leadingIcon = { Icon(Icons.Default.Search, null) }, modifier = Modifier.fillMaxWidth().padding(18.dp, 0.dp, 18.dp, 12.dp), singleLine = true)
-                if (key in listOf("ipos", "applications", "people")) Box(Modifier.padding(horizontal=18.dp,vertical=5.dp)) { ReportChoice("Status", statusFilter, listOf("All" to "All statuses") + list.map { it.s("status") }.distinct().map { it to it }) { statusFilter=it } }
+                if (key in listOf("ipos", "applications", "people")) Box(Modifier.padding(horizontal=18.dp,vertical=5.dp)) { ReportChoice("Status", statusFilter, listOf("All" to "All statuses") + (list.map { it.s("status") } + listOf(statusFilter)).filter { it != "All" }.distinct().map { it to it }) { statusFilter=it } }
                 val filtered = list.filter { statusFilter == "All" || key !in listOf("ipos","applications","people") || it.s("status") == statusFilter }.filter { it.toString().contains(search, true) || (key == "applications" && (issue(it.s("ipo_id")) + person(it.s("participant_id"))).contains(search, true)) }
                 if (filtered.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No records in this view.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 LazyColumn(contentPadding = PaddingValues(18.dp, 0.dp, 18.dp, 90.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -264,8 +274,12 @@ fun Metric(label: String, value: String, modifier: Modifier = Modifier) {
 }
 @Composable
 fun InfoCard(title: String, subtitle: String, onClick: () -> Unit) {
-    OutlinedCard(Modifier.fillMaxWidth().clickable(onClick=onClick),shape=RoundedCornerShape(11.dp)) {
-        Column(Modifier.padding(16.dp)) { Text(title,fontWeight=FontWeight.Medium,fontSize=15.sp); Text(subtitle,fontSize=12.sp,lineHeight=19.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(top=7.dp)) }
+    LedgerSurface(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                Text(subtitle, fontSize = 12.sp, lineHeight = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp)) }
+            Icon(Icons.Default.ChevronRight, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 @Composable
@@ -320,7 +334,7 @@ fun EntrySheet(kind:String,row:JSONObject,model:LedgerModel,onDismiss:()->Unit,o
         "price" -> { path="/investments/${row.s("id")}/price";listOf(amount("price","Manual market estimate (INR)",row.s("market_price")),EntryField("timestamp","Observed at (ISO timestamp)",java.time.Instant.now().toString())) }
         else -> { path="/settlements";listOf(EntryField("application_id","Application",choices=apps),amount("amount","Profit payment (INR)"),dateField,ref,EntryField("confirmed","I verified the actual profit payment",checkbox=true)) }
     }
-    val values=remember(kind,row){mutableStateMapOf<String,String>().apply{fields.forEach{put(it.key,it.initial.ifBlank{it.choices.firstOrNull()?.first?:""})}}}
+    val values=remember(kind,row){mutableStateMapOf<String,String>().apply{fields.forEach{put(it.key,if(it.key=="kind"&&row.s("kind").isNotBlank())row.s("kind")else it.initial.ifBlank{it.choices.firstOrNull()?.first?:""})}}}
     val checked=remember(kind,row){mutableStateMapOf<String,Boolean>()}
     val idempotency=remember(kind,row){UUID.randomUUID().toString()}
     var localError by remember{mutableStateOf("")}
