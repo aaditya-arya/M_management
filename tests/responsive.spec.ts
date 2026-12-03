@@ -106,7 +106,7 @@ test('Android download provides the real release and workspace address on phone'
   await page.getByRole('button',{name:'Get the Android app',exact:true}).click();
   const dialog=page.getByRole('dialog');
   await expect(dialog.getByRole('link',{name:'Download Android app'})).toHaveAttribute('href',/^https:\/\/github.com\/aaditya-arya\/M_management\/releases\/download\//);
-  await expect(dialog.getByText('IPO Ledger for Android',{exact:true})).toBeVisible();
+  await expect(dialog.getByText('Ledger for Android',{exact:true})).toBeVisible();
   await expect(dialog.locator('.workspace-address')).toContainText('http://127.0.0.1:5180');
   expect(await dialog.evaluate(element=>getComputedStyle(element).animationName)).toBe('none');
   await page.screenshot({path:'artifacts/android-install-web.png',animations:'disabled'});
@@ -117,6 +117,8 @@ test('Android installation instructions are available before sign in', async ({ 
   await page.goto('/');
   await page.getByRole('button',{name:'Get the Android app',exact:true}).click();
   await expect(page.getByRole('dialog').getByRole('link',{name:'Download Android app'})).toBeVisible();
+  await page.goto('/?download=android');
+  await expect(page.getByRole('dialog').getByText('Ledger for Android',{exact:true})).toBeVisible();
 });
 
 

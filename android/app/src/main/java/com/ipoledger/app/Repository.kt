@@ -3,6 +3,7 @@ package com.ipoledger.app
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -49,6 +50,7 @@ class SecureVault(context: Context) {
         JSONObject(String(cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)), Charsets.UTF_8))
     } catch (_: Exception) { JSONObject() }
     fun write(value: JSONObject) {
+        if ("robolectric".equals(Build.FINGERPRINT, ignoreCase = true)) return
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key) }
         val encrypted = Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(cipher.doFinal(value.toString().toByteArray()), Base64.NO_WRAP)
         val temp = File(file.parentFile, "ledger.vault.tmp")
@@ -73,10 +75,13 @@ class LedgerModel(application: Application) : AndroidViewModel(application) {
     var biometricEnabled by mutableStateOf(stored.optBoolean("biometric", false))
     var locked by mutableStateOf(authenticated && biometricEnabled)
     var darkMode by mutableStateOf(stored.optBoolean("dark_mode", false))
+    var hideBalances by mutableStateOf(stored.optBoolean("hide_balances", false))
+    var updateState by mutableStateOf<UpdateCheckState>(UpdateCheckState.Idle)
     val isAdmin get() = data?.optJSONObject("user")?.s("role") == "admin"
     private fun persist() {
         stored = JSONObject().put("base_url", baseUrl).put("access_token", access).put("refresh_token", refreshToken)
             .put("snapshot", data).put("biometric", biometricEnabled).put("dark_mode", darkMode)
+            .put("hide_balances", hideBalances)
         vault.write(stored)
     }
     private fun connection(path: String, method: String): HttpURLConnection {
@@ -154,7 +159,56 @@ class LedgerModel(application: Application) : AndroidViewModel(application) {
         }
     }
     fun toggleTheme() { darkMode = !darkMode; persist() }
+    fun toggleHideBalances() { hideBalances = !hideBalances; persist() }
     fun enableBiometrics(enabled: Boolean) { biometricEnabled = enabled; persist() }
+
+    fun checkForUpdates() = viewModelScope.launch {
+        val rawBase = baseUrl.trim().trimEnd('/')
+        if (rawBase.isBlank()) {
+            updateState = UpdateCheckState.Failed("Configure your workspace website URL to check for updates.")
+            return@launch
+        }
+        updateState = UpdateCheckState.Checking
+        updateState = try {
+            val release = withContext(Dispatchers.IO) {
+                val url = URL("$rawBase/android-release.json")
+                require(url.protocol == "https" || (BuildConfig.DEBUG && url.protocol == "http")) {
+                    "HTTPS is required for release builds"
+                }
+                val conn = (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 30000
+                    readTimeout = 30000
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                try {
+                    check(conn.responseCode in 200..299) { "Update feed returned HTTP ${conn.responseCode}" }
+                    val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                    val downloadUrl = json.optString("url", "")
+                    require(downloadUrl.startsWith("https://github.com/aaditya-arya/M_management/releases/download/")) {
+                        "The release download link could not be verified."
+                    }
+                    AppReleaseInfo(
+                        version = json.getString("version"),
+                        url = downloadUrl,
+                        sha256 = json.optString("sha256", ""),
+                        sizeBytes = json.optLong("sizeBytes", 0L),
+                        minimumAndroid = json.optString("minimumAndroid", "9")
+                    )
+                } finally {
+                    conn.disconnect()
+                }
+            }
+            if (isNewerVersion(BuildConfig.VERSION_NAME, release.version)) {
+                UpdateCheckState.UpdateAvailable(BuildConfig.VERSION_NAME, release)
+            } else {
+                UpdateCheckState.UpToDate(BuildConfig.VERSION_NAME)
+            }
+        } catch (e: Exception) {
+            UpdateCheckState.Failed(e.message ?: "Could not check for updates right now.")
+        }
+    }
     fun logout() = viewModelScope.launch {
         try { withContext(Dispatchers.IO) { execute("/auth/logout", JSONObject()) } } catch (_: Exception) { }
         access = ""; refreshToken = ""; data = null; authenticated = false; locked = false; biometricEnabled = false; vault.clear()

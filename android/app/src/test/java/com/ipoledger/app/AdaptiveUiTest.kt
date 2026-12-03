@@ -36,6 +36,9 @@ class AdaptiveUiTest {
     @Test fun smallPhoneLoginKeepsSignInReachable() {
         val model = LedgerModel(ApplicationProvider.getApplicationContext())
         compose.setContent { LedgerTheme(false) { Box(Modifier.fillMaxSize()) { LoginScreen(model) } } }
+        compose.onNodeWithText("Get Started").assertIsDisplayed()
+        screenshot("android-welcome-screen")
+        compose.onNodeWithText("Get Started").performClick()
         compose.onNodeWithText("Email", useUnmergedTree = false).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Sign in securely").performScrollTo().assertIsDisplayed()
         screenshot("android-small-phone-login")
@@ -159,6 +162,72 @@ class AdaptiveUiTest {
         screenshot("android-fresh-workspace")
         compose.onNodeWithText("Add opening capital").performClick()
         compose.onNodeWithText("Opening Capital").assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "w390dp-h844dp-mdpi")
+    fun accountDetailsScreenFiltersAndRendersSegmentedBar() {
+        val model = demoModel()
+        compose.setContent {
+            LedgerTheme(false) {
+                AccountDetailsScreen(model = model, initialAccount = "", onBack = {}, onOpen = { _, _ -> }, onReport = {})
+            }
+        }
+        compose.onNodeWithText("Account Details").assertIsDisplayed()
+        compose.onNodeWithText("Explore your ledger").assertIsDisplayed()
+        screenshot("android-account-details")
+    }
+
+    @Test @Config(qualifiers = "w390dp-h844dp-mdpi")
+    fun balancePrivacyToggleMasksAmountsOnHome() {
+        val model = demoModel()
+        compose.setContent { LedgerTheme(false) { LedgerApp(model, compose.activity, { it() }, synchronize = false) } }
+        compose.onNodeWithContentDescription("Hide balances").performClick()
+        compose.onAllNodesWithText("₹ •••••••").onFirst().assertIsDisplayed()
+        screenshot("android-home-hidden-balance")
+        compose.onNodeWithContentDescription("Show balances").performClick()
+        compose.onAllNodesWithText("₹1,00,000.00").onFirst().assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "w390dp-h844dp-mdpi")
+    fun moreMenuShowsCheckForUpdatesOption() {
+        val model = demoModel().apply { baseUrl = "https://ledger.example.com" }
+        compose.setContent {
+            LedgerTheme(false) {
+                LedgerApp(model, compose.activity, { it() }, synchronize = false)
+            }
+        }
+        compose.onNodeWithContentDescription("More", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Check for updates").assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "w390dp-h844dp-mdpi")
+    fun updateSheetShowsDownloadActionWhenUpdateAvailable() {
+        val update = UpdateCheckState.UpdateAvailable(
+            currentVersion = "0.3.0",
+            release = AppReleaseInfo(
+                version = "0.4.0",
+                url = "https://github.com/aaditya-arya/M_management/releases/download/android-v0.4.0-testing/Ledger-0.4.0-testing.apk",
+                sha256 = "abc",
+                sizeBytes = 60L * 1024L * 1024L,
+                minimumAndroid = "9"
+            )
+        )
+        compose.setContent {
+            LedgerTheme(false) {
+                AppUpdateSheet(
+                    state = update,
+                    currentVersion = "0.3.0",
+                    baseUrl = "https://ledger.example.com",
+                    onCheck = {},
+                    onDownload = {},
+                    onDismiss = {}
+                )
+            }
+        }
+        compose.onNodeWithText("Update available").assertIsDisplayed()
+        compose.onNodeWithText("v0.3.0 → v0.4.0").assertIsDisplayed()
+        compose.onNodeWithText("Download update").assertIsDisplayed()
+        screenshot("android-update-sheet")
     }
 
     private fun demoModel() = LedgerModel(ApplicationProvider.getApplicationContext()).apply {

@@ -24,12 +24,12 @@ export function AndroidDownload({ onClose }: { onClose: () => void }) {
     try { await navigator.clipboard.writeText(address); setCopied(true); }
     catch { setError('Copy the workspace address below and paste it into the app.'); }
   }
-  return <Dialog title="Your capital desk, on Android." subtitle="Install the app and connect to this same workspace." onClose={onClose}>
+  return <Dialog title="Your capital desk, on Android." subtitle="Install or update Ledger and stay connected to this workspace." onClose={onClose}>
     <div className="android-install">
-      <div className="android-release"><span className="android-emblem"><Smartphone size={32}/></span><div><h3>IPO Ledger for Android</h3><p>{release ? `Version ${release.version} · Android ${release.minimumAndroid}+ · ${Math.ceil(release.sizeBytes / 1024 / 1024)} MB` : 'Checking the latest build…'}</p><span className="badge">Testing build</span></div></div>
+      <div className="android-release"><span className="android-emblem"><Smartphone size={32}/></span><div><h3>Ledger for Android</h3><p>{release ? `Version ${release.version} · Android ${release.minimumAndroid}+ · ${Math.ceil(release.sizeBytes / 1024 / 1024)} MB` : 'Checking the latest build…'}</p><span className="badge">Testing build</span></div></div>
       {release && <a className="button primary android-download" href={release.url}><Download size={18}/>Download Android app</a>}
       <ol className="install-steps">
-        <li><strong>Download and install</strong><p>Open the APK on your phone. Android may ask you to allow installation from your browser. This testing build is distributed outside Google Play.</p></li>
+        <li><strong>Download and install or update</strong><p>Open the APK on your phone to install or update in place without losing your saved workspace. Android may ask you to allow installation from your browser.</p></li>
         <li><strong>Connect your workspace</strong><p>Paste this address into “Shared API URL” in the app.</p><div className="workspace-address"><code>{address}</code><button className="icon-button" aria-label="Copy workspace address" onClick={copy}>{copied ? <Check size={18}/> : <Copy size={18}/>}</button></div>{local && <p className="install-note">Open this page at your Render address to connect from your phone. A localhost address only works on this computer.</p>}</li>
         <li><strong>Sign in and start your ledger</strong><p>Use the same email and password as the website. Your records stay in sync.</p></li>
       </ol>

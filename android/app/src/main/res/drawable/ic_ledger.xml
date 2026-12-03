@@ -1,1 +1,38 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48"><path android:fillColor="#163D35" android:pathData="M0,0h48v48h-48z"/><path android:fillColor="#C5E0AE" android:pathData="M10,32v-13h7v13zM21,32v-22h7v22zM32,32v-17h7v17z"/></vector>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:pathData="M12,0L36,0A12,12 0,0 1,48 12L48,36A12,12 0,0 1,36 48L12,48A12,12 0,0 1,0 36L0,12A12,12 0,0 1,12 0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="48"
+                android:endY="48"
+                android:type="linear">
+                <item android:color="#111114" android:offset="0.0"/>
+                <item android:color="#1C1928" android:offset="1.0"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M13,14C13,12.895 13.895,12 15,12L19,12C20.105,12 21,12.895 21,14L21,30L33,30C34.105,30 35,30.895 35,32L35,34C35,35.105 34.105,36 33,36L15,36C13.895,36 13,35.105 13,34Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="12"
+                android:startY="12"
+                android:endX="36"
+                android:endY="36"
+                android:type="linear">
+                <item android:color="#76A8FF" android:offset="0.0"/>
+                <item android:color="#9B7BF8" android:offset="0.5"/>
+                <item android:color="#F05CE5" android:offset="1.0"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.92"
+        android:pathData="M29,14m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0"/>
+</vector>

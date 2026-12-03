@@ -1,22 +1,28 @@
 package com.ipoledger.app
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PeopleOutline
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.StackedBarChart
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
@@ -25,9 +31,18 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,42 +78,161 @@ val StringFieldsSaver = mapSaver<SnapshotStateMap<String, String>>(
     save = { it.toMap() }, restore = { saved -> mutableStateMapOf<String, String>().apply { saved.forEach { (key, value) -> put(key, value as String) } } }
 )
 
-private val destinations = listOf("Home" to Icons.Default.Home, "IPOs" to Icons.Default.Business,
-    "Applications" to Icons.Default.Description, "People" to Icons.Default.People, "More" to Icons.Default.MoreHoriz)
+private data class NavDestination(val key: String, val outlineIcon: ImageVector, val activeIcon: ImageVector, val railLabel: String)
+
+private val destinations = listOf(
+    NavDestination("Home", Icons.Outlined.Home, Icons.Rounded.Home, "Home"),
+    NavDestination("IPOs", Icons.AutoMirrored.Outlined.ShowChart, Icons.AutoMirrored.Rounded.ShowChart, "Issues"),
+    NavDestination("Applications", Icons.Outlined.SwapHoriz, Icons.Rounded.SwapHoriz, "Apps"),
+    NavDestination("People", Icons.Outlined.PeopleOutline, Icons.Rounded.People, "People"),
+    NavDestination("More", Icons.Rounded.Menu, Icons.Rounded.Menu, "More")
+)
 
 @Composable
 fun AdaptiveNavigation(selected: String, window: AdaptiveWindow, choose: (String) -> Unit) {
-    if (window.useRail) Column(Modifier.width(88.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface)
-        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
-        .verticalScroll(rememberScrollState()).padding(vertical = 8.dp).testTag("navigation-rail"),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (window.heightDp >= 600) { Icon(Icons.Default.StackedBarChart, null, Modifier.padding(vertical = 12.dp).size(26.dp), tint = MaterialTheme.colorScheme.secondary) }
-        destinations.forEach { (label, icon) ->
-            NavigationRailItem(selected = selected == label, onClick = { choose(label) }, icon = { Icon(icon, label) },
-                label = if (window.heightDp >= 480) ({ Text(if (label == "Applications") "IPO apps" else label, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }) else null,
-                colors = NavigationRailItemDefaults.colors(selectedIconColor = LedgerInk, indicatorColor = LedgerLime))
+    val feedback = LocalHapticFeedback.current
+    if (window.useRail) {
+        Column(
+            Modifier
+                .width(88.dp)
+                .fillMaxHeight()
+                .background(MaterialTheme.colorScheme.surface)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 12.dp)
+                .testTag("navigation-rail"),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (window.heightDp >= 600) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(vertical = 10.dp).size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Rounded.StackedBarChart,
+                            null,
+                            Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                }
+            }
+            destinations.forEach { dest ->
+                val active = selected == dest.key
+                NavigationRailItem(
+                    selected = active,
+                    onClick = {
+                        feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        choose(dest.key)
+                    },
+                    icon = { Icon(if (active) dest.activeIcon else dest.outlineIcon, dest.key) },
+                    label = if (window.heightDp >= 480) ({
+                        Text(
+                            dest.railLabel,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }) else null,
+                    colors = NavigationRailItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                        indicatorColor = MaterialTheme.colorScheme.primary,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                )
+            }
         }
     } else {
         val largeText = window.fontScale > 1.3f
-        Surface(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).testTag("navigation-bar"),
-            shape = RoundedCornerShape(28.dp), color = Color.Transparent, shadowElevation = 18.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-            Column(Modifier.background(glassBrush()).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (largeText) Text(selected, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 6.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    destinations.forEach { (label, icon) ->
-                        val active = selected == label
-                        val fill by animateColorAsState(if (active) MaterialTheme.colorScheme.primary else Color.Transparent, label = "destination selection")
-                        val tint by animateColorAsState(if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, label = "destination icon")
-                        Row(Modifier.weight(if (active && !largeText) 1.8f else 1f).animateContentSize()
-                            .clip(RoundedCornerShape(21.dp)).background(fill)
-                            .selectable(active, role = Role.Tab, onClick = { choose(label) })
-                            .semantics { contentDescription = label }.heightIn(min = 50.dp).padding(horizontal = 5.dp),
-                            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                            Icon(icon, null, Modifier.size(22.dp), tint = tint)
-                            if (active && !largeText) {
-                                Spacer(Modifier.width(5.dp))
-                                Text(if (label == "Applications") "Apps" else label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 420.dp)
+                    .testTag("navigation-bar"),
+                shape = RoundedCornerShape(36.dp),
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 18.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    if (largeText) {
+                        Text(
+                            text = selected,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            modifier = Modifier.padding(bottom = 6.dp)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        destinations.forEach { dest ->
+                            val active = selected == dest.key
+                            val fill by animateColorAsState(
+                                targetValue = if (active) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                                label = "nav fill ${dest.key}"
+                            )
+                            val tint by animateColorAsState(
+                                targetValue = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                                label = "nav tint ${dest.key}"
+                            )
+                            val scale by animateFloatAsState(
+                                targetValue = if (active) 1f else 0.94f,
+                                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                                label = "nav scale ${dest.key}"
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp)
+                                    .selectable(
+                                        selected = active,
+                                        role = Role.Tab,
+                                        onClick = {
+                                            feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            choose(dest.key)
+                                        }
+                                    )
+                                    .semantics { contentDescription = dest.key },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .graphicsLayer { scaleX = scale; scaleY = scale }
+                                        .clip(CircleShape)
+                                        .background(fill),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (active) dest.activeIcon else dest.outlineIcon,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(22.dp),
+                                        tint = tint
+                                    )
+                                }
                             }
                         }
                     }

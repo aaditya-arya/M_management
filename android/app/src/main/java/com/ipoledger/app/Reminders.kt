@@ -18,10 +18,10 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel("ledger-reminders", "IPO and settlement reminders", NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel("ledger-reminders", "Ledger reminders", NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         manager.notify(intent.getIntExtra("id", 1), Notification.Builder(context, "ledger-reminders")
-            .setSmallIcon(com.ipoledger.app.R.drawable.ic_ledger).setContentTitle("IPO Ledger · a date to review")
+            .setSmallIcon(com.ipoledger.app.R.drawable.ic_ledger).setContentTitle("Ledger · a date to review")
             .setContentText(intent.getStringExtra("message") ?: "Review your pending records.")
             .setStyle(Notification.BigTextStyle().bigText(intent.getStringExtra("message")))
             .setContentIntent(open).setAutoCancel(true).build())

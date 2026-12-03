@@ -31,12 +31,15 @@ function Empty({title='Nothing here yet',text='Your records will appear here as 
 function Table({headers,children}:{headers:string[];children:React.ReactNode}){return <div className="table-scroll"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;}
 function Panel({title,subtitle,children,action,className=''}:{title:string;subtitle?:string;children:React.ReactNode;action?:React.ReactNode;className?:string}){return <section className={'panel '+className}><div className="panel-heading"><div><h3>{title}</h3>{subtitle&&<p>{subtitle}</p>}</div>{action}</div>{children}</section>;}
 
+function wantsAndroidDownload(){return new URLSearchParams(window.location.search).get('download')==='android';}
+function clearAndroidDownloadParam(){const params=new URLSearchParams(window.location.search);if(params.has('download')){params.delete('download');const qs=params.toString();window.history.replaceState({},'',window.location.pathname+(qs?'?'+qs:'')+window.location.hash);}}
+
 function Login({onDone}:{onDone:()=>void}){
-  const [android,setAndroid]=useState(false);
+  const [android,setAndroid]=useState(wantsAndroidDownload);
   const [demo,setDemo]=useState(false),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   useEffect(()=>{api('/health').then(d=>setDemo(d.demo)).catch(()=>setError('The API is unavailable. Start the backend, then retry.'));},[]);
   async function login(e?:React.FormEvent,demoLogin=false){e?.preventDefault();setBusy(true);setError('');try{await api('/auth/login',{email:demoLogin?'admin@ipoledger.demo':email,password:demoLogin?'LedgerDemo!2026':password});onDone();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
-  return <div className="login-page"><div className="login-story"><Logo/><div><span className="eyebrow">YOUR PERSONAL CAPITAL DESK</span><h1>Every rupee.<br/>Every application.<br/><em>One clear picture.</em></h1><p>A considered space to manage IPO capital,<br/>understand returns, and keep every agreement clear.</p><div className="login-trust"><ShieldCheck size={18}/> Private by design. Accountable by default.</div></div><small>IPO Ledger · Personal financial recordkeeping</small></div><div className="login-side"><form onSubmit={login}><span className="eyebrow">WELCOME TO IPO LEDGER</span><h2>Clarity starts here.</h2><p>Sign in to your capital workspace.</p><label>Email address<input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="you@example.com"/></label><label>Password<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Enter your password"/></label>{error&&<div className="error" role="alert">{error}</div>}<button className="button primary" disabled={busy}>{busy?'Signing in…':'Sign in securely'}</button>{demo&&<><div className="or-divider">or explore the product</div><button type="button" className="button secondary" onClick={()=>login(undefined,true)} disabled={busy}>Open demo workspace <ExternalLink size={15}/></button><small className="demo-note">Fictional participants and IPOs. No real money or live market data.</small></>}</form><button className="button secondary android-entry" onClick={()=>setAndroid(true)}><Smartphone size={18}/>Get the Android app</button>{android&&<AndroidDownload onClose={()=>setAndroid(false)}/>}</div></div>;
+  return <div className="login-page"><div className="login-story"><Logo/><div><span className="eyebrow">YOUR PERSONAL CAPITAL DESK</span><h1>Every rupee.<br/>Every application.<br/><em>One clear picture.</em></h1><p>A considered space to manage IPO capital,<br/>understand returns, and keep every agreement clear.</p><div className="login-trust"><ShieldCheck size={18}/> Private by design. Accountable by default.</div></div><small>IPO Ledger · Personal financial recordkeeping</small></div><div className="login-side"><form onSubmit={login}><span className="eyebrow">WELCOME TO IPO LEDGER</span><h2>Clarity starts here.</h2><p>Sign in to your capital workspace.</p><label>Email address<input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="you@example.com"/></label><label>Password<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Enter your password"/></label>{error&&<div className="error" role="alert">{error}</div>}<button className="button primary" disabled={busy}>{busy?'Signing in…':'Sign in securely'}</button>{demo&&<><div className="or-divider">or explore the product</div><button type="button" className="button secondary" onClick={()=>login(undefined,true)} disabled={busy}>Open demo workspace <ExternalLink size={15}/></button><small className="demo-note">Fictional participants and IPOs. No real money or live market data.</small></>}</form><button className="button secondary android-entry" onClick={()=>setAndroid(true)}><Smartphone size={18}/>Get the Android app</button>{android&&<AndroidDownload onClose={()=>{setAndroid(false);clearAndroidDownloadParam();}}/>}</div></div>;
 }
 
 function App(){
@@ -44,7 +47,7 @@ function App(){
   const [page,setPage]=useState<Page>('Overview'),[collapsed,setCollapsed]=useState(false),[theme,setTheme]=useState(localStorage.getItem('ipo-theme')||'light');
   const [search,setSearch]=useState(''),[action,setAction]=useState<Action|null>(null),[detail,setDetail]=useState<Detail|null>(null),[toast,setToast]=useState('');
   const [ledgerAccount,setLedgerAccount]=useState('');
-  const [android,setAndroid]=useState(false);
+  const [android,setAndroid]=useState(wantsAndroidDownload);
   const [notice,setNotice]=useState(false),[quick,setQuick]=useState(false),[filter,setFilter]=useState('All statuses');
   const [reportKind,setReportKind]=useState('capital'),[reportPerson,setReportPerson]=useState(''),[reportIpo,setReportIpo]=useState(''),[reportStart,setReportStart]=useState(''),[reportEnd,setReportEnd]=useState('');
   const admin=data?.user.role==='admin';
@@ -94,7 +97,7 @@ function App(){
   <footer className="app-footer"><span><ShieldCheck size={14}/>Your capital. Clearly accounted for.</span><span>IPO Ledger <span>·</span> Recordkeeping, thoughtfully built.</span></footer></main></div>
   {action&&<ActionForm key={action.kind+(action.record?.id||'')} action={action} data={data} onClose={()=>setAction(null)} onDone={saved}/>}
   {detail&&<RecordDetail detail={detail} data={data} onClose={()=>setDetail(null)} onAction={openAction} onSaved={saved} onOpen={open}/>}
-  {android&&<AndroidDownload onClose={()=>setAndroid(false)}/>}
+  {android&&<AndroidDownload onClose={()=>{setAndroid(false);clearAndroidDownloadParam();}}/>}
   {toast&&<div className="toast" role="status"><Check size={18}/>{toast}</div>}</div>;
 }
 

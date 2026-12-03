@@ -9,39 +9,135 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val LedgerLime = Color(0xFFB9D975)
-val LedgerInk = Color(0xFF28341F)
-val LedgerAmber = Color(0xFFBA9561)
-val LedgerPositive = Color(0xFF6B8B3A)
+val ObsidianInk = Color(0xFF111114)
+val SoftCanvas = Color(0xFFF6F6F8)
+val PureWhite = Color(0xFFFFFFFF)
+val PillSurface = Color(0xFFF2F2F6)
+val SlateMuted = Color(0xFF7A7A86)
+val HairlineLight = Color(0xFFECECF1)
+
+val AuroraPink = Color(0xFFF05CE5)
+val AuroraViolet = Color(0xFF9B7BF8)
+val AuroraBlue = Color(0xFF76A8FF)
+val AuroraBlush = Color(0xFFFCE4FA)
+
+val MintPositive = Color(0xFF17A36B)
+val MintSoft = Color(0xFFE7F7F0)
+val RoseNegative = Color(0xFFE0475A)
+val RoseSoft = Color(0xFFFDECEF)
+val AmberWarn = Color(0xFFD98829)
+val AmberSoft = Color(0xFFFEF4E6)
+
+// Semantic aliases preserved for existing references across the app.
+val LedgerLime = AuroraViolet
+val LedgerInk = ObsidianInk
+val LedgerAmber = AmberWarn
+val LedgerPositive = MintPositive
 
 @Composable
 fun LedgerTheme(dark: Boolean, content: @Composable () -> Unit) {
     val scheme = if (dark) darkColorScheme(
-        primary = Color(0xFFC5DF97), onPrimary = Color(0xFF253516), primaryContainer = Color(0xFF3B4B2B),
-        secondary = Color(0xFFB4C99A), secondaryContainer = Color(0xFF303C26),
-        background = Color(0xFF1B201A), onBackground = Color(0xFFEDF2E8), surface = Color(0xFF252C22),
-        onSurface = Color(0xFFEDF2E8), onSurfaceVariant = Color(0xFFA9B39F), surfaceVariant = Color(0xFF30382B),
-        outline = Color(0xFF526046), outlineVariant = Color(0xFF384231),
-        surfaceContainer = Color(0xFF252C22), surfaceContainerLow = Color(0xFF20271E),
-        surfaceContainerHigh = Color(0xFF30382B), surfaceContainerHighest = Color(0xFF384231)
+        primary = Color(0xFFF5F5F8),
+        onPrimary = ObsidianInk,
+        primaryContainer = Color(0xFF2B2640),
+        onPrimaryContainer = Color(0xFFEDE8FF),
+        secondary = Color(0xFF3FD095),
+        onSecondary = Color(0xFF0A2419),
+        secondaryContainer = Color(0xFF172B23),
+        onSecondaryContainer = Color(0xFFBDF5DB),
+        tertiary = AuroraPink,
+        background = Color(0xFF0D0D11),
+        onBackground = Color(0xFFF5F5F8),
+        surface = Color(0xFF16161C),
+        onSurface = Color(0xFFF5F5F8),
+        onSurfaceVariant = Color(0xFF9494A3),
+        surfaceVariant = Color(0xFF202028),
+        outline = Color(0xFF3A3A47),
+        outlineVariant = Color(0xFF262630),
+        surfaceContainer = Color(0xFF16161C),
+        surfaceContainerLow = Color(0xFF121217),
+        surfaceContainerHigh = Color(0xFF202028),
+        surfaceContainerHighest = Color(0xFF282832),
+        error = Color(0xFFFF6B7D),
+        errorContainer = Color(0xFF381920),
+        onErrorContainer = Color(0xFFFFD6DC)
     ) else lightColorScheme(
-        primary = LedgerInk, onPrimary = Color.White, primaryContainer = LedgerLime, onPrimaryContainer = LedgerInk,
-        secondary = LedgerPositive, secondaryContainer = Color(0xFFEDF3E1), onSecondaryContainer = LedgerInk,
-        background = Color(0xFFF2F3EF), onBackground = Color(0xFF232A1E), surface = Color.White,
-        onSurface = Color(0xFF232A1E), onSurfaceVariant = Color(0xFF7F8876), surfaceVariant = Color(0xFFF4F6EF),
-        outline = Color(0xFFB9C1AF), outlineVariant = Color(0xFFE7EBDF),
-        surfaceContainer = Color(0xFFF3F5F1), surfaceContainerLow = Color(0xFFF8FAF6),
-        surfaceContainerHigh = Color(0xFFEDF1E8), surfaceContainerHighest = Color(0xFFE8EDDF)
+        primary = ObsidianInk,
+        onPrimary = PureWhite,
+        primaryContainer = AuroraBlush,
+        onPrimaryContainer = ObsidianInk,
+        secondary = MintPositive,
+        onSecondary = PureWhite,
+        secondaryContainer = MintSoft,
+        onSecondaryContainer = Color(0xFF0E5A3B),
+        tertiary = AuroraViolet,
+        background = SoftCanvas,
+        onBackground = ObsidianInk,
+        surface = PureWhite,
+        onSurface = ObsidianInk,
+        onSurfaceVariant = SlateMuted,
+        surfaceVariant = PillSurface,
+        outline = Color(0xFFD0D0DA),
+        outlineVariant = HairlineLight,
+        surfaceContainer = PureWhite,
+        surfaceContainerLow = Color(0xFFFAFAFC),
+        surfaceContainerHigh = PillSurface,
+        surfaceContainerHighest = Color(0xFFE9E9F0),
+        error = RoseNegative,
+        errorContainer = RoseSoft,
+        onErrorContainer = Color(0xFF8C1D2B)
     )
-    MaterialTheme(colorScheme = scheme, shapes = Shapes(extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp),
-        medium = RoundedCornerShape(18.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp)),
+
+    MaterialTheme(
+        colorScheme = scheme,
+        shapes = Shapes(
+            extraSmall = RoundedCornerShape(10.dp),
+            small = RoundedCornerShape(14.dp),
+            medium = RoundedCornerShape(22.dp),
+            large = RoundedCornerShape(28.dp),
+            extraLarge = RoundedCornerShape(32.dp)
+        ),
         typography = Typography(
-            headlineLarge = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1).sp),
-            headlineSmall = TextStyle(fontSize = 25.sp, lineHeight = 31.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.7).sp),
-            titleLarge = TextStyle(fontSize = 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.SemiBold),
-            titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
-            bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp), bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
-            bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 18.sp), labelLarge = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-            labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 16.sp)
-        ), content = content)
+            displaySmall = TextStyle(
+                fontSize = 36.sp,
+                lineHeight = 42.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-1.2).sp,
+                fontFeatureSettings = "tnum"
+            ),
+            headlineLarge = TextStyle(
+                fontSize = 32.sp,
+                lineHeight = 38.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-1.0).sp,
+                fontFeatureSettings = "tnum"
+            ),
+            headlineSmall = TextStyle(
+                fontSize = 24.sp,
+                lineHeight = 30.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.6).sp,
+                fontFeatureSettings = "tnum"
+            ),
+            titleLarge = TextStyle(
+                fontSize = 20.sp,
+                lineHeight = 26.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.4).sp,
+                fontFeatureSettings = "tnum"
+            ),
+            titleMedium = TextStyle(
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.2).sp
+            ),
+            bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 22.sp),
+            bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
+            bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 17.sp),
+            labelLarge = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.1).sp),
+            labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium)
+        ),
+        content = content
+    )
 }

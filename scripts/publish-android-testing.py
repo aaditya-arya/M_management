@@ -35,7 +35,7 @@ def main():
         token = dict(line.split('=', 1) for line in credential.stdout.splitlines() if '=' in line).get('password')
     if not token:
         raise SystemExit('No GitHub credential available.')
-    headers = {'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'User-Agent': 'IPO-Ledger-release'}
+    headers = {'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'User-Agent': 'Ledger-release'}
 
     def request(url, data=None, content_type='application/json'):
         req = urllib.request.Request(url, data=data, headers={**headers, 'Content-Type': content_type})
@@ -49,7 +49,7 @@ def main():
     content = args.apk.read_bytes()
     digest = hashlib.sha256(content).hexdigest()
     tag = 'android-v' + args.version + '-testing'
-    name = 'IPO-Ledger-' + args.version + '-testing.apk'
+    name = 'Ledger-' + args.version + '-testing.apk'
     try:
         release = request(API + '/releases/tags/' + tag)
     except urllib.error.HTTPError as error:
