@@ -125,3 +125,17 @@ test('capital metrics drill into the matching ledger account', async ({ page }) 
   await page.getByRole('button', { name: 'No cash movement', exact: true }).click();
   await expect(page.getByText('No movements match this view')).toBeVisible();
 });
+
+test('empty dashboard and zero-count pipeline preserve the chosen status', async ({ page }) => {
+  const original = await (await page.request.get('/api/v1/snapshot')).json();
+  const empty = { ...original, kpis: Object.fromEntries(Object.entries(original.kpis).map(([key, value]) => [key, typeof value === 'number' ? 0 : '0.00'])),
+    people: [], ipos: [], applications: [], agreements: [], investments: [], trades: [], allocations: [], settlements: [], journals: [], activity: [], notifications: [], monthly: [],
+    reconciliation: { balanced: true, holdings_match: true, journal_count: 0, issues: [] } };
+  await page.route('**/api/v1/snapshot', route => route.fulfill({ json: empty }));
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Your capital, in perspective.' })).toBeVisible();
+  await expect(page.getByText('No posted movements in this period')).toBeVisible();
+  await page.locator('.pipeline-statuses').getByRole('button', { name: /Shares allotted/ }).click();
+  await expect(page.getByLabel('Filter status', { exact: true })).toHaveValue('Allotted');
+  await expect(page.getByText('No applications found')).toBeVisible();
+});

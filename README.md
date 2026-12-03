@@ -77,6 +77,10 @@ including corrections, rather than restarting at the current filter. Participant
 accounts do not display the administrator's running cash balance. Workspace
 search (Ctrl/Cmd+K) opens a person, IPO, application or source journal directly.
 
+Financial highlights and the live ledger sit immediately below the primary
+capital overview, ahead of the optional supporting analysis widgets. The native
+home screen likewise places its ledger directly after balances and quick actions.
+
 Run `npm run test:unit` for exact-paise ledger view calculations and filtering;
 browser interaction checks remain under `npm run test:e2e`.
 

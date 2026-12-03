@@ -109,6 +109,7 @@ fun LedgerHome(model: LedgerModel, onNavigate: (String, String) -> Unit, onStatu
                 }
             }
         }
+        item(span={GridItemSpan(maxLineSpan)}) { NativeLedger(data,compact=true,onOpen=onOpen,onReport={onNavigate("More","Reports")},onViewAll={onNavigate("More","Transactions")}) }
         item {
             LedgerSurface(Modifier.fillMaxWidth()) {
                 HomeWidgetHeading("Application pulse", "From application to allotment.") { onNavigate("Applications", "") }
@@ -196,7 +197,6 @@ fun LedgerHome(model: LedgerModel, onNavigate: (String, String) -> Unit, onStatu
                 }
             }
         }
-        item(span={GridItemSpan(maxLineSpan)}) { NativeLedger(data,compact=true,onOpen=onOpen,onReport={onNavigate("More","Reports")},onViewAll={onNavigate("More","Transactions")}) }
         item(span={GridItemSpan(maxLineSpan)}) {
             LedgerSurface(Modifier.fillMaxWidth()) {
                 HomeWidgetHeading("Next on your calendar","Dates worth keeping in sight."){onNavigate("IPOs","")}

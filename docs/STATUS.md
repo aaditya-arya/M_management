@@ -23,11 +23,11 @@ This is a runnable implementation with a tested accounting backend, an interacti
 The dashboard design update is documented in [DESIGN.md](DESIGN.md): both clients
 now expose ledger search, account/person/IPO/date filters, expanded source entries
 and cash-direction summaries. Its additional checks are six web presentation
-tests, eight browser tests and eight Android JVM tests, plus both builds.
+tests, nine browser tests and eight Android JVM tests, plus both builds.
 
 The automated suite covers zero/one/multiple/partial allotment, partial/final exits, profit/loss/charges, independent profit/loss shares, several participants on one IPO, advances/unblocks/actual returns, partial/over settlements, duplicate requests, invalid references/quantities, participant access, database failure rollback, mobile bearer/web cookie access to the same state, rotating refresh tokens, ledger/holding reconciliation, correction dependencies and corrected re-entry. PostgreSQL-specific checks exercise deferred rejection of unbalanced journals and concurrent oversell prevention. Migration tests verify creation and immutable audits. Browser checks cover navigation, source details, real capital entry/reversal, exports, theme, mobile layout and external-change refresh. Android unit tests verify Indian currency formatting.
 
-Executed checks: 36 PostgreSQL tests passed; 34 SQLite tests passed with the two PostgreSQL-only cases skipped; five browser end-to-end tests passed; two Android JVM tests passed; web production build and Android debug assembly passed. Screenshots and the packaged debug APK are in `artifacts/`. The temporary PostgreSQL server was stopped; its ignored test files remain under `artifacts/pg-test/` because automatic approval blocked recursive cleanup. Backend tests use isolated databases; browser contribution tests post a compensating reversal so they do not change the demo capital balance.
+Original backend acceptance: 36 PostgreSQL tests passed; 34 SQLite tests passed with the two PostgreSQL-only cases skipped. Current UI checks: nine browser end-to-end tests, six web exact-paise presentation tests and eight Android JVM tests passed; web production build and Android debug assembly passed. Screenshots and the packaged debug APK are in `artifacts/`. The temporary PostgreSQL server was stopped; its ignored test files remain under `artifacts/pg-test/` because automatic approval blocked recursive cleanup. Backend tests use isolated databases; browser contribution tests post a compensating reversal so they do not change the demo capital balance.
 
 ## Remaining verification and operational boundaries
 

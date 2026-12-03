@@ -23,6 +23,9 @@ summaries; they are not debit/credit cards or bank/payment integrations.
   position remains visible alongside the plot.
 - A capital desk places advance, return, sale and settlement entry next to the
   available-cash balance. Participant initials open their individual profiles.
+- Financial highlights and the expandable live ledger follow the capital
+  overview immediately. Supporting analysis widgets come afterwards and reflow
+  to use the available width when other widgets are hidden.
 - Allocation segments and capital figures open the matching ledger account.
   Application status counts open the corresponding filtered application list.
 - Supporting widgets can be hidden/shown with Customize view. Preferences are
@@ -68,7 +71,7 @@ agreements, journals or API money calculations changed in this design update.
 
 ## Validation
 
-The web production build, six exact-paise presentation tests and eight browser
+The web production build, six exact-paise presentation tests and nine browser
 tests cover source navigation, responsive overflow, entry/reversal, exports,
 live refresh, ledger filters, debit/credit expansion, account drill-down,
 widget preferences and workspace search. Android debug assembly and eight JVM
