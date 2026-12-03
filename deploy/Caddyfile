@@ -1,0 +1,10 @@
+{$LEDGER_DOMAIN} {
+    request_body {
+        max_size 11MB
+    }
+
+    reverse_proxy app:8010 {
+        # Deliver committed-change events to web and Android without buffering.
+        flush_interval -1
+    }
+}

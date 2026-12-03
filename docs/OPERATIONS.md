@@ -1,5 +1,9 @@
 # Deployment and financial-data operations
 
+For a complete domain + HTTPS + PostgreSQL deployment on an always-on server,
+start with [CLOUD_SETUP.md](CLOUD_SETUP.md) and `deploy/compose.cloud.yaml`.
+The localhost-bound Compose example below is the lower-level alternative.
+
 ## Production setup
 
 Use a new PostgreSQL database, a persistent evidence volume and one HTTPS origin for web/API. The schema includes normalized entities, explicit foreign keys, unique source/idempotency references, indexes and exact paise amounts. Alembic migrations run on startup. The frozen initial SQL supports SQLite/PostgreSQL; the history-protection migration protects journal entries, journals, agreements, allocations and audits against update/delete. PostgreSQL additionally defers journal-balance checks until commit. SQLite validates journal balance in the transactional service, with append-only protection in the migrated database.

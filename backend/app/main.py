@@ -10,6 +10,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.openapi.docs import get_swagger_ui_html
 from sqlalchemy import select, delete, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -42,6 +43,16 @@ async def lifespan(app):
 
 app = FastAPI(title='IPO Ledger API', version='1.0.0', lifespan=lifespan,
               description='Exact-paise double-entry recordkeeping. No financial actions are automated.')
+
+
+@app.get('/api/v1/docs', include_in_schema=False)
+def api_docs():
+    return get_swagger_ui_html(openapi_url='/api/v1/openapi.json', title='IPO Ledger API')
+
+
+@app.get('/api/v1/openapi.json', include_in_schema=False)
+def api_schema():
+    return app.openapi()
 
 
 @app.middleware('http')

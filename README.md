@@ -53,6 +53,7 @@ Browser tests expect the local API and Vite server to be running. Set `PLAYWRIGH
 
 ## Documents
 
+- [Cloud setup: use from any device or location](docs/CLOUD_SETUP.md)
 - [Architecture, ER design, screen plan, accounting rules and milestones](docs/PLAN.md)
 - [User guide](docs/USER_GUIDE.md)
 - [Deployment, backups and restoration](docs/OPERATIONS.md)

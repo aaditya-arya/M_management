@@ -16,6 +16,7 @@ This is a runnable implementation with a tested accounting backend, an interacti
 - Authenticated event streams for changes from either client, with permission-checked snapshot refresh; a separate API write was observed updating the open browser without an explicit refresh.
 - Native Kotlin/Compose Android Home/IPOs/Applications/People/More, record details, entry workflows, search/status filters, capital/holdings/trade/settlement/history/reconciliation views, authenticated report downloads, evidence upload, encrypted recent snapshot, offline indicator, Keystore session storage, biometric unlock, light/dark appearance and opt-in local reminders.
 - Gradle wrapper, debug APK, signed-release instructions, API documentation, deployment configuration, user guide and backup/restore instructions.
+- Cloud Compose configuration with private PostgreSQL/application services, persistent receipt storage and a Caddy HTTPS proxy; domain/server setup guide and same-origin API documentation links. Source and subsequent validated changes are pushed to the configured GitHub repository.
 
 ## Verification
 
