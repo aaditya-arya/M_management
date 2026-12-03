@@ -64,7 +64,7 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
       {name:'amount',label:'Amount (₹)',type:'number',step:'0.01',min:'0.01'},
       {name:'participant_id',label:'Participant (for advances / returns)',options:[option('','Capital provider / no participant'),...people],required:false,value:r.participant_id||''},
       {name:'application_id',label:'Linked application (optional)',options:[option('','Not application-specific'),...applications],required:false},...dates,
-      {name:'confirmed',label:'I have verified the actual payment or receipt',type:'checkbox'}];
+      {name:'confirmed',label:'I have verified the actual payment or receipt',type:'confirmation'}];
   } else if(kind==='review') {
     title='Record professional review';description='Record the professional’s decision on funding, ownership and the profit/loss arrangement.';path=`/applications/${r.id}/review`;
     fields=[{name:'status',label:'Review outcome',options:options(['Approved','Pending','Rejected'])},{name:'reference',label:'Professional name and review reference'}, {name:'date',label:'Review date',type:'date',value:today()}];
@@ -75,7 +75,7 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
   } else if(kind==='allotment') {
     title='Confirm allotment debit';description='Creates a holding and moves cost from advances to investments. Check the actual debit and share credit.';path=`/applications/${r.id}/allotment`;
     fields=[{name:'quantity',label:'Shares allotted',type:'number',step:'1',min:'1'}, {name:'actual_debit',label:'Actual acquisition debit (₹)',type:'number',step:'0.01',min:'0.01'},
-      {name:'purchase_charges',label:'Additional purchase charges (₹)',type:'number',step:'0.01',min:'0',value:'0'},...dates,{name:'confirmed',label:'I have verified the bank debit and share quantity',type:'checkbox'}];
+      {name:'purchase_charges',label:'Additional purchase charges (₹)',type:'number',step:'0.01',min:'0',value:'0'},...dates,{name:'confirmed',label:'I have verified the bank debit and share quantity',type:'confirmation'}];
   } else if(kind==='unblock') {
     title='Record mandate unblock';description='This records release in the participant’s account. It does not record capital returned to the administrator.';path=`/applications/${r.id}/unblock`;fields=dates;
   } else if(kind==='sale') {
@@ -85,11 +85,11 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
       {name:'charges',label:'Total sale charges (₹)',type:'number',step:'0.01',min:'0',value:'0'},...dates];
   } else if(kind==='receipt') {
     title='Confirm sale receipt';description=`Record the independent bank receipt of ${inr(r.net,2)}. Profit was already recognized on the trade.`;path=`/trades/${r.id}/receipt`;
-    fields=[...dates,{name:'confirmed',label:'The net proceeds have actually reached the administrator’s account',type:'checkbox'}];
+    fields=[...dates,{name:'confirmed',label:'The net proceeds have actually reached the administrator’s account',type:'confirmation'}];
   } else if(kind==='settlement') {
     title='Record profit settlement';description='Payable is checked against both the application and the participant. Payment cannot exceed entitlement.';path='/settlements';
     fields=[{name:'application_id',label:'Application',options:applications,value:r.application_id},
-      {name:'amount',label:'Profit payment (₹)',type:'number',step:'0.01',min:'0.01'},...dates,{name:'confirmed',label:'I have verified the actual payment to the participant',type:'checkbox'}];
+      {name:'amount',label:'Profit payment (₹)',type:'number',step:'0.01',min:'0.01'},...dates,{name:'confirmed',label:'I have verified the actual payment to the participant',type:'confirmation'}];
   } else if(kind==='price') {
     title='Update market estimate';description='A manually entered estimate, with its observation time. This never changes realized profit.';path=`/investments/${r.id}/price`;
     fields=[{name:'price',label:'Last known market price (₹)',type:'number',step:'0.01',min:'0',value:r.market_price}, {name:'timestamp',label:'Observed at (your local time)',type:'datetime-local',value:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)}];
@@ -107,6 +107,7 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
     e.preventDefault();setError('');setBusy(true);
     try{
       const body:Row={...values};
+      fields.filter(f=>f.type==='confirmation').forEach(f=>{body[f.name]=true;});
       for(const f of fields){if(f.type==='number' && ['lot_size','lots','quantity'].includes(f.name))body[f.name]=Number(body[f.name]);}
       if(kind==='application'){
         const bps=(v:string)=>{const parts=v.split('.');return Number(parts[0])*100+Number((parts[1]||'').padEnd(2,'0'));};
@@ -119,5 +120,5 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
       await api(path,body,method); await onDone();onClose();
     }catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
-  return <Dialog title={title} subtitle={description} onClose={onClose} dismissible={!busy}><form onSubmit={submit} className="entry-form" aria-busy={busy}><div className="form-fields">{fields.map(f=><label className={f.type==='textarea'||f.type==='checkbox'?'full':''} key={f.name}><span>{f.label}{f.required===false&&<small> Optional</small>}</span>{f.options?<select disabled={busy} name={f.name} required={f.required!==false} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}>{f.options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:f.type==='textarea'?<textarea disabled={busy} placeholder={placeholder(f)} name={f.name} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}/>:<input disabled={busy} placeholder={placeholder(f)} name={f.name} type={f.type||'text'} required={f.required!==false} min={f.min} max={f.max} step={f.step} minLength={f.type==='password'?12:undefined} maxLength={f.type==='textarea'?5000:250} checked={f.type==='checkbox'?Boolean(values[f.name]):undefined} value={f.type==='checkbox'?undefined:values[f.name]} onChange={e=>setValues({...values,[f.name]:f.type==='checkbox'?e.target.checked:e.target.value})}/>} {f.hint&&<small className="hint">{f.hint}</small>}</label>)}</div>{error&&<div className="error" role="alert"><Info size={18}/>{error}</div>}<footer><span><ShieldCheck size={15}/> Audited on save</span><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Cancel</button><button className="button primary" disabled={busy}>{busy?<LoaderCircle className="spin" size={16}/>:null}{busy?'Saving…':'Save record'}</button></footer></form></Dialog>;
+  return <Dialog title={title} subtitle={description} onClose={onClose} dismissible={!busy}><form onSubmit={submit} className="entry-form" aria-busy={busy}><div className="form-fields">{fields.filter(f=>f.type!=='confirmation').map(f=><label className={f.type==='textarea'||f.type==='checkbox'?'full':''} key={f.name}><span>{f.label}{f.required===false&&<small> Optional</small>}</span>{f.options?<select disabled={busy} name={f.name} required={f.required!==false} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}>{f.options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:f.type==='textarea'?<textarea disabled={busy} placeholder={placeholder(f)} name={f.name} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}/>:<input disabled={busy} placeholder={placeholder(f)} name={f.name} type={f.type||'text'} required={f.required!==false} min={f.min} max={f.max} step={f.step} minLength={f.type==='password'?12:undefined} maxLength={f.type==='textarea'?5000:250} checked={f.type==='checkbox'?Boolean(values[f.name]):undefined} value={f.type==='checkbox'?undefined:values[f.name]} onChange={e=>setValues({...values,[f.name]:f.type==='checkbox'?e.target.checked:e.target.value})}/>} {f.hint&&<small className="hint">{f.hint}</small>}</label>)}</div>{error&&<div className="error" role="alert"><Info size={18}/>{error}</div>}{fields.filter(f=>f.type==='confirmation').map(f=><p className="save-confirmation" key={f.name}>By saving, you confirm: {f.label.replace(/^I have verified /,'').replace(/^The /,'the ')}.</p>)}<footer><span><ShieldCheck size={15}/> Audited on save</span><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Cancel</button><button className="button primary" disabled={busy}>{busy?<LoaderCircle className="spin" size={16}/>:null}{busy?'Saving…':fields.some(f=>f.type==='confirmation')?'Confirm and save':'Save record'}</button></footer></form></Dialog>;
 }

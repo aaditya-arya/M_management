@@ -57,7 +57,7 @@ test('large text and narrow layouts retain ledger controls and form actions', as
   await page.getByRole('button', { name: 'Capital movement', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Bank / document reference').fill('RESPONSIVE-CHECK-NO-SAVE');
-  const save = dialog.getByRole('button', { name: 'Save record', exact: true });
+  const save = dialog.getByRole('button', { name: 'Confirm and save', exact: true });
   await save.scrollIntoViewIfNeeded();
   await expect(save).toBeVisible();
   const bounds = await save.boundingBox();

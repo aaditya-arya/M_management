@@ -76,3 +76,16 @@ Docker image itself remains unbuilt locally because Docker Engine is unavailable
 Successful API responses now wait for database commit before reaching either
 client. A regression test observes the ASGI response boundary to verify that
 commit completes first, preventing immediate post-login/read-after-save races.
+
+## Raised glass field update (Android 0.2.1)
+
+Android and web inputs/buttons now use a rounded silver surface, opposing soft
+shadows and a reflective rim inspired by the supplied visual reference. Input
+labels remain visible. The standalone payment verification checkbox is removed
+from both clients; the adjacent confirmation text and explicit Confirm and save
+action convey the same meaning and supply the API confirmation flag. Backend
+payment validation and accounting behavior are unchanged. Sixteen Android tests,
+sixteen browser tests and both builds passed, including state restoration, no
+verification checkbox in the form, real confirmed capital entry/reversal, dark
+landscape and large-text layouts. The current testing APK is linked from the web
+release manifest.

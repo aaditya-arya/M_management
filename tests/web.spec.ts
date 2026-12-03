@@ -45,8 +45,9 @@ test('actual form records a capital contribution once and updates ledger',async(
   await dialog.getByLabel('Transaction type').selectOption('Additional Capital');
   await dialog.getByLabel('Amount (₹)',{exact:true}).fill('123.45');
   await dialog.getByLabel('Bank / document reference').fill('E2E-'+Date.now());
-  await dialog.getByLabel('I have verified the actual payment or receipt').check();
-  await dialog.getByRole('button',{name:'Save record'}).click();
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0);
+  await expect(dialog.locator('.save-confirmation')).toContainText('the actual payment or receipt');
+  await dialog.getByRole('button',{name:'Confirm and save'}).click();
   await expect(dialog).not.toBeVisible();
   const after=await(await page.request.get('/api/v1/snapshot')).json();
   expect(Math.round(Number(after.kpis.capital)*100)-Math.round(Number(d.kpis.capital)*100)).toBe(12345);
