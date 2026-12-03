@@ -67,11 +67,10 @@ checks authenticated changes on both streams without posting financial entries.
 
 ## 4. Configure Android
 
-The current APK can connect by entering this same public origin as Shared API
-URL and signing in with the IPO Ledger account. Once the production URL is
-confirmed, build the Android app with that fixed address and hide the server
-field from ordinary sign-in. That last step requires the real deployment URL;
-the repository does not invent or embed a placeholder production server.
+Android 0.3.1 opens `https://m-management-rbox.vercel.app` automatically.
+Install the latest APK from the website and sign in with the same IPO Ledger
+account. To connect to another deployment, open **Connection settings** on the
+sign-in screen and change Shared API URL. Existing saved workspaces are preserved.
 
 ## Recover an existing administrator password
 

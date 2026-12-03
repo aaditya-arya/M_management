@@ -1,8 +1,8 @@
 {
-  "version": "0.2.1",
-  "url": "https://github.com/aaditya-arya/M_management/releases/download/android-v0.2.1-testing/IPO-Ledger-0.2.1-testing.apk",
-  "sha256": "12f15cd6355ed8dbd90126a64a40b050bd7b5fc18143dafabc581a9eca4956c8",
-  "sizeBytes": 62343864,
+  "version": "0.3.1",
+  "url": "https://github.com/aaditya-arya/M_management/releases/download/android-v0.3.1-testing/Ledger-0.3.1-testing.apk",
+  "sha256": "28311a5aafdf8ce1631985dff0e479025b957b03737818d47ba8c74f5ced6ea3",
+  "sizeBytes": 62672880,
   "minimumAndroid": "9",
-  "sourceCommit": "53c418a880aee3289127bbc1ca67245438bffa09"
+  "sourceCommit": "b675265bfb5e19135faf65ff81caabc8d4a96147"
 }

@@ -30,7 +30,7 @@ export function AndroidDownload({ onClose }: { onClose: () => void }) {
       {release && <a className="button primary android-download" href={release.url}><Download size={18}/>Download Android app</a>}
       <ol className="install-steps">
         <li><strong>Download and install or update</strong><p>Open the APK on your phone to install or update in place without losing your saved workspace. Android may ask you to allow installation from your browser.</p></li>
-        <li><strong>Connect your workspace</strong><p>Paste this address into “Shared API URL” in the app.</p><div className="workspace-address"><code>{address}</code><button className="icon-button" aria-label="Copy workspace address" onClick={copy}>{copied ? <Check size={18}/> : <Copy size={18}/>}</button></div>{local && <p className="install-note">Open this page at your Render address to connect from your phone. A localhost address only works on this computer.</p>}</li>
+        <li><strong>Connect your workspace</strong><p>The latest app connects to the live workspace automatically. To use another workspace, open Connection settings on the sign-in screen and paste its address.</p><div className="workspace-address"><code>{address}</code><button className="icon-button" aria-label="Copy workspace address" onClick={copy}>{copied ? <Check size={18}/> : <Copy size={18}/>}</button></div>{local && <p className="install-note">Open this page at your deployed website address to connect from your phone. A localhost address only works on this computer.</p>}</li>
         <li><strong>Sign in and start your ledger</strong><p>Use the same email and password as the website. Your records stay in sync.</p></li>
       </ol>
       {error && <p role="alert" className="error">{error}</p>}
