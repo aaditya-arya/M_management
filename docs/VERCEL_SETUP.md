@@ -1,4 +1,4 @@
-# Publish IPO Ledger on Vercel + Neon
+# Publish Ledger on Vercel + Neon
 
 One Vercel project serves the website and FastAPI API at the same HTTPS origin.
 Neon stores the database and private evidence. Android uses that same origin;
@@ -28,7 +28,7 @@ Add these environment variables to **Production** before clicking Deploy:
 | Variable | Value |
 | --- | --- |
 | `DATABASE_URL` | Private direct Neon connection string |
-| `ADMIN_EMAIL` | Your desired IPO Ledger sign-in email |
+| `ADMIN_EMAIL` | Your desired Ledger sign-in email |
 | `ADMIN_NAME` | Your name |
 | `ADMIN_PASSWORD` | Your chosen password, 8-200 characters; no symbols or mixed case required |
 | `DEMO_MODE` | `false` |
@@ -51,7 +51,7 @@ After deployment:
 1. Open the public `https://...vercel.app` production URL and sign in.
 2. If Vercel Deployment Protection requires a Vercel login, configure the
    production deployment's audience for public network access so Android can
-   reach the API. IPO Ledger's own authentication still protects the records.
+   reach the API. Ledger's own authentication still protects the records.
 3. Set `APP_ORIGIN` to the final HTTPS origin and redeploy, especially when using
    a custom domain. Do not append `/api/v1`.
 4. Verify `/api/v1/health` reports `status: ok` and `demo: false`.
@@ -90,12 +90,14 @@ For local download verification, run `python scripts/stage-android-download.py`
 before `npm run dev` or `npm run build`. Use `--apk <path>` for an existing copy
 that matches the manifest. New releases must use a new versioned filename.
 
-Android 0.3.1 defaults to the previous `https://m-management-rbox.vercel.app`
-address, which returned 404 during the December 3 download investigation.
-Install the latest APK from the website and sign in with the same IPO Ledger
+Android 0.3.3 defaults to `https://m-management-eta.vercel.app`.
+The old 0.3.1 build defaults to `https://m-management-rbox.vercel.app`, which
+returned 404 during the December 3 download investigation.
+Install the latest APK from the website and sign in with the same Ledger
 account. Open **Connection settings** on the sign-in screen and set Shared API
 URL to the address shown by the website's installation dialog (currently
-`https://m-management-eta.vercel.app`). Existing saved workspaces are preserved.
+`https://m-management-eta.vercel.app`). For testing certificate changes, read
+the installation note on the website before replacing an existing app.
 
 ## Recover an existing administrator password
 

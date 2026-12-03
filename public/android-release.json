@@ -5,5 +5,6 @@
   "sha256": "28311a5aafdf8ce1631985dff0e479025b957b03737818d47ba8c74f5ced6ea3",
   "sizeBytes": 62672880,
   "minimumAndroid": "9",
+  "signingCertificateSha256": "2761731d7886327257e1bbeb33ac14577e5c83f99c5db96663505184182d3a86",
   "sourceCommit": "b675265bfb5e19135faf65ff81caabc8d4a96147"
 }

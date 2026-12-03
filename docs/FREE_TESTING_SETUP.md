@@ -98,15 +98,18 @@ offline/reconnect and notifications.
 
 ## Future Android testing releases
 
-Increment the Android version, run `testDebugUnitTest assembleDebug`, commit
+Increment the Android version, run `testDebugUnitTest assembleSideload`, commit
 and push Android source, then publish using the new version number:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/publish-android-testing.py --version 0.2.0
+.\.venv\Scripts\python.exe scripts/publish-android-testing.py --version 0.3.3 --apksigner "$env:ANDROID_HOME/build-tools/36.1.0/apksigner.bat"
 ```
 
 The helper uses Git's existing credential helper or `GITHUB_TOKEN` in memory,
 uploads the APK, and writes the public web manifest. It refuses to replace an
 existing APK. Validate, commit and push the manifest afterward. Preserve the
-signing key for updates; changing it can require uninstalling the app. Use an
+signing key for updates. The helper verifies the APK signature, records the
+public certificate fingerprint and marks a changed certificate as requiring
+a fresh install. Confirm server synchronization before removing an older app;
+uninstalling clears saved sessions and offline copies. Use an
 owner-managed release key before production distribution.

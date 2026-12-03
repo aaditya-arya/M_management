@@ -1,4 +1,25 @@
-# Android testing build 0.2.1
+# Android testing builds
+
+## Ledger 0.3.3
+
+The current app opens `https://m-management-eta.vercel.app` by default and
+accepts the website's verified `/downloads/` APK links when checking for
+updates. Product branding is Ledger. The package ID stays `com.ipoledger.app`.
+
+The earlier 0.3.1 public APK used a testing key unavailable on this computer.
+Version 0.3.3 uses this computer's retained Android testing key. Its public
+certificate fingerprint is recorded in `public/android-release.json`, and the
+website explains the fresh-install requirement for older testing builds.
+Confirm records are synchronized before removing an older app; uninstalling
+clears its saved session and offline copies. No private signing key is committed.
+
+Sideload builds keep resource/code optimization enabled by default. On a
+memory-constrained development computer, `-PledgerOptimizeSideload=false`
+builds the same non-debuggable testing variant without R8 optimization. The
+published 0.3.3 testing APK uses this option; it is larger, and avoids requiring
+the optimizer to finish on this computer. HTTPS-only release behavior remains.
+
+## Earlier visual changes (0.2.1)
 
 The Android client now uses a floating navigation dock, selected destination
 animation, layered panel highlights, button depth and spring press feedback.
@@ -12,8 +33,8 @@ the request runs, and successful server writes trigger confirmation and haptic
 feedback. A failed write does not show success. System animator settings govern
 native Compose animations.
 
-The app starts with an empty server-address field. Paste the HTTPS address of
-your deployed workspace, then use your own administrator account. Demo login
+The app now starts with the deployed Ledger address. To use another workspace,
+open Connection settings and enter its HTTPS address, then use your own account. Demo login
 credentials and emulator instructions are no longer presented in the login UI.
 An empty workspace offers opening-capital and participant entry. No sample
 participants, IPOs or transactions are created when `DEMO_MODE=false`.

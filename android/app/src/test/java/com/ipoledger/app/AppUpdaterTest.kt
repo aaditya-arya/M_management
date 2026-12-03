@@ -7,6 +7,27 @@ import org.junit.Test
 
 class AppUpdaterTest {
     @Test
+    fun websiteDownloadResolvesToWorkspaceOrigin() {
+        assertEquals("https://ledger.example.com/downloads/Ledger-0.3.3-testing.apk",
+            releaseDownloadUrl("https://ledger.example.com/", "/downloads/Ledger-0.3.3-testing.apk"))
+    }
+
+    @Test
+    fun legacyGithubDownloadRemainsSupported() {
+        val url = "https://github.com/aaditya-arya/M_management/releases/download/android-v0.3.1-testing/Ledger-0.3.1-testing.apk"
+        assertEquals(url, releaseDownloadUrl("https://ledger.example.com", url))
+    }
+
+    @Test
+    fun untrustedDownloadUrlsAreRejected() {
+        for (path in listOf("//untrusted.example/app.apk", "/downloads/../../private.apk", "https://untrusted.example/app.apk")) {
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+                releaseDownloadUrl("https://ledger.example.com", path)
+            }
+        }
+    }
+
+    @Test
     fun versionComparisonHandlesMultiDigitAndSuffixes() {
         assertTrue(isNewerVersion("0.2.1", "0.3.0"))
         assertTrue(isNewerVersion("0.2.1", "0.10.0"))

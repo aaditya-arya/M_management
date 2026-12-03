@@ -89,3 +89,27 @@ sixteen browser tests and both builds passed, including state restoration, no
 verification checkbox in the form, real confirmed capital entry/reversal, dark
 landscape and large-text layouts. The current testing APK is linked from the web
 release manifest.
+
+## Ledger branding and interaction update (December 3)
+
+Product branding, browser metadata, exported report titles and report filenames
+now use Ledger. Financial issue labels, stable API headers, package IDs and
+encrypted-storage identifiers remain compatible. Web primary actions have a
+lime accent with consistent hover/press/focus feedback. Menus dismiss outside
+or with Escape; refresh exposes a pending state and blocks repeated clicks;
+failed sign-out shows its error without discarding the current workspace.
+Dialog borders no longer dismiss forms, eight-character participant passwords
+match the server policy, and dark-mode detail text inherits the correct color.
+
+Verification: web production build, six exact-paise unit checks, five download
+integrity checks and 51 backend tests passed (two PostgreSQL-specific tests
+skipped). All 25 browser scenarios have passing results across the initial run
+and the corrected download-filename/reduced-motion rerun. A later full repeat
+passed 24 and exceeded the screenshot timeout in the all-screen-size scenario
+while the native compiler was competing for this computer's memory; that
+scenario had passed in the earlier run. Five Android updater JUnit tests passed
+using the production helper declarations compiled separately from the Compose
+sheet. The full Robolectric UI run did not finish because its 165 MB native
+runtime dependency stalled, and a separate fetch was rate-limited. Physical
+device installation and behavior still require acceptance on an Android 9+
+phone.

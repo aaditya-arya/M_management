@@ -70,6 +70,18 @@ fun websiteUpdateUrl(baseUrl: String, fallbackUrl: String): String {
     return "$trimmed/?download=android"
 }
 
+fun releaseDownloadUrl(baseUrl: String, path: String): String {
+    if (path.startsWith("https://github.com/aaditya-arya/M_management/releases/download/")) return path
+    require(Regex("/downloads/Ledger-[0-9]+\\.[0-9]+\\.[0-9]+-testing\\.apk").matches(path)) {
+        "The release download link could not be verified."
+    }
+    val origin = URL(baseUrl)
+    require(origin.protocol == "https" && origin.host.isNotBlank() && origin.userInfo == null) {
+        "An HTTPS workspace is required for app downloads."
+    }
+    return URL(origin, path).toExternalForm()
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppUpdateSheet(

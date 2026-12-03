@@ -186,10 +186,7 @@ class LedgerModel(application: Application) : AndroidViewModel(application) {
                 try {
                     check(conn.responseCode in 200..299) { "Update feed returned HTTP ${conn.responseCode}" }
                     val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                    val downloadUrl = json.optString("url", "")
-                    require(downloadUrl.startsWith("https://github.com/aaditya-arya/M_management/releases/download/")) {
-                        "The release download link could not be verified."
-                    }
+                    val downloadUrl = releaseDownloadUrl(rawBase, json.optString("url", ""))
                     AppReleaseInfo(
                         version = json.getString("version"),
                         url = downloadUrl,
