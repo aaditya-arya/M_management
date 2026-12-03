@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "fastapi",
+  "build": { "env": { "VERCEL_FASTAPI_STATIC_CDN": "true" } },
   "buildCommand": "npm ci && python scripts/stage-android-download.py && npm run build && python -m backend.app.prepare",
   "headers": [
     {

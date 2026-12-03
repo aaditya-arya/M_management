@@ -17,10 +17,10 @@ Open https://vercel.com/new, choose **Import Git Repository**, and select
 `aaditya-arya/M_management`, branch `main`. Keep the root directory at the
 repository root. Use the **FastAPI** framework preset; do not configure this as
 a static-only Vite project. The root `vercel.json` supplies the build command,
-Python function duration and file exclusions. Python dependencies are discovered
-through the self-contained root `requirements.txt`; `.python-version` selects
-Python 3.14. Its pins mirror `backend/requirements.lock.txt`. Keep both lists
-aligned when dependencies change; do not replace the root list with an `-r`
+Python function duration and file exclusions. Python dependencies are declared
+in `pyproject.toml`; `.python-version` selects Python 3.14. Its exact pins mirror
+the self-contained root `requirements.txt` and `backend/requirements.lock.txt`.
+Keep all three lists aligned when dependencies change; do not replace the root list with an `-r`
 include, which failed Vercel's dependency discovery in this deployment.
 
 Add these environment variables to **Production** before clicking Deploy:
@@ -78,6 +78,13 @@ do not need access to GitHub; the original GitHub download remains a fallback.
 A failed verification stops the deployment instead of serving a broken APK.
 No new storage service, credentials or paid dependency is needed. Generated
 APKs remain gitignored, and the database is not used to serve application files.
+
+`pyproject.toml` explicitly enables CDN promotion of the public `dist/` mount,
+including when API security middleware is present. The build flag in
+`vercel.json` enables Vercel's FastAPI static collector. Without this setting,
+the middleware keeps static files on the Python function and overrides their
+cache headers. API routes precede the static mount and retain authentication;
+private evidence and reports are never written into these public directories.
 
 For local download verification, run `python scripts/stage-android-download.py`
 before `npm run dev` or `npm run build`. Use `--apk <path>` for an existing copy

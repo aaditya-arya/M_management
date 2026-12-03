@@ -3,6 +3,7 @@ import importlib.util
 from io import BytesIO
 from pathlib import Path
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -13,6 +14,16 @@ spec.loader.exec_module(stage_android)
 
 
 class AndroidDownloadTests(unittest.TestCase):
+    def test_cdn_configuration_preserves_locked_backend_dependencies(self):
+        root = Path(__file__).parents[1]
+        config = tomllib.loads((root / 'pyproject.toml').read_text(encoding='utf-8'))
+        expected = set(config['project']['dependencies'])
+        for relative in ('requirements.txt', 'backend/requirements.lock.txt'):
+            actual = {line.strip() for line in (root / relative).read_text().splitlines()
+                      if line.strip() and not line.startswith('#')}
+            self.assertEqual(expected, actual)
+        self.assertTrue(config['tool']['vercel']['fastapi']['static']['cdn'])
+
     def setUp(self):
         buffer = BytesIO()
         with zipfile.ZipFile(buffer, 'w') as archive:
