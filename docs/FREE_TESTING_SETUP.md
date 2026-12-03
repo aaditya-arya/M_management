@@ -46,8 +46,11 @@ custom domain is optional. Android connects to the same server and account.
    then check that the entries appear on the website. Use a separate workspace
    for trial financial entries; corrections remain in the audit history.
 
-The APK is a GitHub release asset. `public/android-release.json` records its
-version, size, SHA-256 and source commit. Neither the APK nor signing key is
+The APK is published as a GitHub release asset and mirrored to the website's
+`/downloads/` path during deployment, so phones download from the website
+directly. `public/android-release.json` records its website URL, GitHub source,
+version, size, SHA-256 and source commit. The deployment verifies the APK before
+serving it. Neither the APK nor signing key is
 committed as source. [ANDROID_TESTING.md](ANDROID_TESTING.md) describes the UI
 changes and device acceptance scope.
 

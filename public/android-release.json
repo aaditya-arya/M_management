@@ -1,6 +1,7 @@
 {
   "version": "0.3.1",
-  "url": "https://github.com/aaditya-arya/M_management/releases/download/android-v0.3.1-testing/Ledger-0.3.1-testing.apk",
+  "url": "/downloads/Ledger-0.3.1-testing.apk",
+  "sourceUrl": "https://github.com/aaditya-arya/M_management/releases/download/android-v0.3.1-testing/Ledger-0.3.1-testing.apk",
   "sha256": "28311a5aafdf8ce1631985dff0e479025b957b03737818d47ba8c74f5ced6ea3",
   "sizeBytes": 62672880,
   "minimumAndroid": "9",

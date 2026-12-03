@@ -83,8 +83,19 @@ def verify(origin, email, password, allow_demo=False):
         if page.status_code != 200 or 'text/html' not in page.headers.get('content-type', ''):
             raise RuntimeError('The website is not being served by this workspace')
         release = json_response(web.get('/android-release.json'))
-        if not release.get('url', '').startswith('https://github.com/aaditya-arya/M_management/releases/download/'):
+        import re
+        if not re.fullmatch(r'/downloads/Ledger-\d+\.\d+\.\d+-testing\.apk', release.get('url', '')):
             raise RuntimeError('Android download manifest is missing or invalid')
+        with web.stream('GET', release['url']) as apk:
+            if apk.status_code != 200 or 'application/vnd.android.package-archive' not in apk.headers.get('content-type', ''):
+                raise RuntimeError('Same-origin Android APK download is unavailable')
+            import hashlib
+            digest, size = hashlib.sha256(), 0
+            for chunk in apk.iter_bytes():
+                digest.update(chunk)
+                size += len(chunk)
+            if size != release['sizeBytes'] or digest.hexdigest() != release['sha256']:
+                raise RuntimeError('Downloaded Android APK does not match its manifest')
         json_response(web.post('/api/v1/auth/login', json={'email': email, 'password': password}))
         authenticated.append(web)
         if not web.cookies.get('ipo_session'):

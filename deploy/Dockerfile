@@ -1,11 +1,13 @@
 FROM node:22-alpine AS web
 WORKDIR /src
+RUN apk add --no-cache python3
 COPY package*.json ./
 RUN npm ci
 COPY index.html tsconfig.json vite.config.ts ./
 COPY public ./public
+COPY scripts/stage-android-download.py ./scripts/stage-android-download.py
 COPY web ./web
-RUN npm run build
+RUN python3 scripts/stage-android-download.py && npm run build
 
 FROM python:3.14-slim
 WORKDIR /app

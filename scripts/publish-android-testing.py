@@ -74,7 +74,7 @@ def main():
         raise SystemExit('This APK asset already exists. Verify it or publish a new version; it was not replaced.')
     print('Uploading validated testing APK...', flush=True)
     asset = request(release['upload_url'].split('{')[0] + '?name=' + urllib.parse.quote(name), content, 'application/vnd.android.package-archive')
-    manifest = {'version': args.version, 'url': asset['browser_download_url'], 'sha256': digest,
+    manifest = {'version': args.version, 'url': '/downloads/' + name, 'sourceUrl': asset['browser_download_url'], 'sha256': digest,
                 'sizeBytes': len(content), 'minimumAndroid': '9', 'sourceCommit': commit}
     (ROOT / 'public/android-release.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     print('Release: ' + release['html_url'])

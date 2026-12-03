@@ -105,10 +105,10 @@ test('Android download provides the real release and workspace address on phone'
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.getByRole('button',{name:'Get the Android app',exact:true}).click();
   const dialog=page.getByRole('dialog');
-  await expect(dialog.getByRole('link',{name:'Download Android app'})).toHaveAttribute('href',/^https:\/\/github.com\/aaditya-arya\/M_management\/releases\/download\//);
+  await expect(dialog.getByRole('link',{name:'Download Android app'})).toHaveAttribute('href',/^\/downloads\/Ledger-.*\.apk$/);
   await expect(dialog.getByText('Ledger for Android',{exact:true})).toBeVisible();
   await expect(dialog.getByRole('link',{name:'Open GitHub release page'})).toHaveAttribute('href',/^https:\/\/github.com\/aaditya-arya\/M_management\/releases\/tag\/android-v/);
-  await page.route('https://github.com/aaditya-arya/M_management/releases/download/**', route => route.fulfill({
+  await page.route('**/downloads/*.apk', route => route.fulfill({
     status:200, contentType:'application/vnd.android.package-archive',
     headers:{'Content-Disposition':'attachment; filename="download-check.apk"'}, body:'Download flow fixture'
   }));

@@ -67,10 +67,28 @@ checks authenticated changes on both streams without posting financial entries.
 
 ## 4. Configure Android
 
-Android 0.3.1 opens `https://m-management-rbox.vercel.app` automatically.
+### Direct website downloads
+
+The download button uses `/downloads/Ledger-<version>-testing.apk` on this
+website. During deployment, `scripts/stage-android-download.py` downloads the
+pinned public GitHub asset, verifies its exact size, SHA-256 and APK archive,
+then places it in `public/downloads/` before Vite builds. Vercel serves this
+public file from its CDN, with APK content type and attachment headers. Phones
+do not need access to GitHub; the original GitHub download remains a fallback.
+A failed verification stops the deployment instead of serving a broken APK.
+No new storage service, credentials or paid dependency is needed. Generated
+APKs remain gitignored, and the database is not used to serve application files.
+
+For local download verification, run `python scripts/stage-android-download.py`
+before `npm run dev` or `npm run build`. Use `--apk <path>` for an existing copy
+that matches the manifest. New releases must use a new versioned filename.
+
+Android 0.3.1 defaults to the previous `https://m-management-rbox.vercel.app`
+address, which returned 404 during the December 3 download investigation.
 Install the latest APK from the website and sign in with the same IPO Ledger
-account. To connect to another deployment, open **Connection settings** on the
-sign-in screen and change Shared API URL. Existing saved workspaces are preserved.
+account. Open **Connection settings** on the sign-in screen and set Shared API
+URL to the address shown by the website's installation dialog (currently
+`https://m-management-eta.vercel.app`). Existing saved workspaces are preserved.
 
 ## Recover an existing administrator password
 
