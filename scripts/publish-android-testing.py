@@ -61,7 +61,7 @@ def main():
 
     def request(url, data=None, content_type='application/json'):
         req = urllib.request.Request(url, data=data, headers={**headers, 'Content-Type': content_type})
-        with urllib.request.urlopen(req, timeout=180) as response:
+        with urllib.request.urlopen(req, timeout=900 if content_type == 'application/vnd.android.package-archive' else 45) as response:
             return json.load(response)
 
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()

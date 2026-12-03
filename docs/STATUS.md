@@ -103,13 +103,18 @@ match the server policy, and dark-mode detail text inherits the correct color.
 
 Verification: web production build, six exact-paise unit checks, five download
 integrity checks and 51 backend tests passed (two PostgreSQL-specific tests
-skipped). All 25 browser scenarios have passing results across the initial run
-and the corrected download-filename/reduced-motion rerun. A later full repeat
-passed 24 and exceeded the screenshot timeout in the all-screen-size scenario
-while the native compiler was competing for this computer's memory; that
-scenario had passed in the earlier run. Five Android updater JUnit tests passed
+skipped). All 25 browser scenarios have passing results across the runs,
+including the final isolated all-screen-size check after native compilation
+finished. Five Android updater JUnit tests passed
 using the production helper declarations compiled separately from the Compose
 sheet. The full Robolectric UI run did not finish because its 165 MB native
 runtime dependency stalled, and a separate fetch was rate-limited. Physical
 device installation and behavior still require acceptance on an Android 9+
 phone.
+
+Ledger 0.3.3 assembled successfully as a non-debuggable sideload APK, with
+Android 9 minimum and the live workspace address embedded. Android build tools
+verified its signing certificate and 16 KB ZIP alignment; its label and version
+were checked from the packaged manifest. The website's release metadata records
+the new testing certificate and explains the fresh-install requirement for
+older 0.3.1 testing installs. The old GitHub release is retained.
