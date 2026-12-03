@@ -77,9 +77,9 @@ fun NativeLedger(data: JSONObject, compact: Boolean = false, initialAccount: Str
             IconButton(onClick = onReport) { Icon(Icons.Default.Description, "Open statements", Modifier.size(19.dp)) }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(query, { query = it; visible = if (compact) 4 else 20 }, placeholder = { Text("Find a person, IPO, reference", fontSize = 12.sp) },
+            GlassTextField(query, { query = it; visible = if (compact) 4 else 20 }, placeholder = { Text("Find a person, IPO, reference", fontSize = 12.sp) },
                 leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(18.dp)) }, singleLine = true,
-                modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp), textStyle = MaterialTheme.typography.bodySmall)
+                modifier = Modifier.weight(1f), textStyle = MaterialTheme.typography.bodySmall)
             FilledTonalIconButton(onClick = { filtersVisible = !filtersVisible }) { Icon(Icons.Default.Tune, "Filters${if (filtersCount > 0) ": $filtersCount active" else ""}", Modifier.size(20.dp)) }
         }
         AnimatedVisibility(filtersVisible) {
@@ -89,9 +89,9 @@ fun NativeLedger(data: JSONObject, compact: Boolean = false, initialAccount: Str
                 ReportChoice("Account", account, listOf("" to "All accounts") + ledgerAccountNames.entries.map { it.key to it.value }) { account = it }
                 ReportChoice("Movement", kind, listOf("" to "All movements") + records.map { it.kind }.distinct().sorted().map { it to it }) { kind = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(from, { from = it }, label = { Text("From", fontSize = 12.sp) }, placeholder = { Text("YYYY-MM-DD", fontSize = 10.sp) },
+                    GlassTextField(from, { from = it }, label = { Text("From", fontSize = 12.sp) }, placeholder = { Text("YYYY-MM-DD", fontSize = 10.sp) },
                         modifier = Modifier.weight(1f), singleLine = true, textStyle = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(to, { to = it }, label = { Text("To", fontSize = 12.sp) }, placeholder = { Text("YYYY-MM-DD", fontSize = 10.sp) },
+                    GlassTextField(to, { to = it }, label = { Text("To", fontSize = 12.sp) }, placeholder = { Text("YYYY-MM-DD", fontSize = 10.sp) },
                         modifier = Modifier.weight(1f), singleLine = true, textStyle = MaterialTheme.typography.bodySmall)
                 }
                 if ((from.isNotBlank() && runCatching { LocalDate.parse(from) }.isFailure) || (to.isNotBlank() && runCatching { LocalDate.parse(to) }.isFailure))

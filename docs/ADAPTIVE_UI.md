@@ -22,8 +22,8 @@ See [Android's adaptive layout guidance](https://developer.android.com/develop/a
   long amounts can wrap so digits remain available.
 - Android login respects system bars and keyboard insets. Record headings,
   search, filters and records scroll together. Entry sheets open expanded with
-  scrollable fields and a visible save action. Verification labels are tappable.
-- Navigation, filters, selected records, entry values, verification checkboxes
+  scrollable fields and a visible save action. Financial entry uses an explicit Confirm and save action.
+- Navigation, filters, selected records, entry values
   and duplicate-prevention keys survive saved-state restoration. Passwords are
   excluded. Rotation does not trigger the background biometric lock.
 
@@ -53,7 +53,7 @@ composables with fictional balanced records, without API calls or financial
 writes. Coverage includes 320dp login/forms, 390dp primary destinations and
 reports, 800dp tablet navigation and ledger expansion/source details, 800 × 360dp
 dark landscape entry, 1.8× text search/navigation, and saved-state restoration of
-capital form values and verification. First-use checks cover dropdowns,
+capital form values and confirmation text. First-use checks cover dropdowns,
 placeholders, validation and a clean workspace. Debug APK assembly is checked separately.
 
 Generated screenshots are ignored under `artifacts/responsive-*.png` and

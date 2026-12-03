@@ -97,18 +97,18 @@ class AdaptiveUiTest {
         screenshot("android-landscape-entry")
     }
 
-    @Test fun capitalFormRetainsValuesAndVerificationAfterStateRestoration() {
+    @Test fun capitalFormRetainsValuesAndConfirmationAfterStateRestoration() {
         val restoration = StateRestorationTester(compose)
         val model = demoModel()
         restoration.setContent { LedgerTheme(false) { EntrySheet("capital", JSONObject(), model, {}, {}) } }
         compose.onNodeWithText("Amount (INR)").performScrollTo().performTextInput("1234.56")
         compose.onNodeWithText("Verified source / payment reference").performScrollTo().performTextInput("UI-RESTORE-NO-SAVE")
-        compose.onNodeWithText("I verified the actual payment / receipt").performScrollTo().performClick()
+        compose.onAllNodes(isToggleable()).assertCountEquals(0)
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("1234.56").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("UI-RESTORE-NO-SAVE").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("I verified the actual payment / receipt").performScrollTo().assertIsOn()
-        compose.onNodeWithText("Save record").assertIsDisplayed()
+        compose.onNodeWithText("By saving, you confirm: the actual payment / receipt.").assertIsDisplayed()
+        compose.onNodeWithText("Confirm and save").assertIsDisplayed()
         screenshot("android-restored-capital-form")
     }
 
@@ -141,7 +141,7 @@ class AdaptiveUiTest {
         compose.onNodeWithText("Opening Capital").performClick()
         compose.onNodeWithText("Amount (INR)").performScrollTo().performClick()
         compose.onNodeWithText("0.00").assertIsDisplayed()
-        compose.onNodeWithText("Save record").performClick()
+        compose.onNodeWithText("Confirm and save").performClick()
         compose.onNodeWithText("Amount (INR) is required").performScrollTo().assertIsDisplayed()
         screenshot("android-empty-capital-entry")
     }

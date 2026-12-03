@@ -227,7 +227,7 @@ fun LedgerApp(model: LedgerModel, activity: ComponentActivity, onBiometric: (() 
                         }
                     }
                     item {
-                        OutlinedTextField(search, { search = it }, label = { Text("Search records") }, leadingIcon = { Icon(Icons.Default.Search, null) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        GlassTextField(search, { search = it }, label = { Text("Search records") }, leadingIcon = { Icon(Icons.Default.Search, null) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     }
                     if (key in listOf("ipos", "applications", "people")) item {
                         ReportChoice("Status", statusFilter, listOf("All" to "All statuses") + (list.map { it.s("status") } + listOf(statusFilter)).filter { it != "All" }.distinct().map { it to it }) { statusFilter = it }
@@ -324,18 +324,18 @@ fun LoginScreen(model: LedgerModel) {
         Text("Every rupee.\nOne clear picture.",fontSize=36.sp,lineHeight=43.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.padding(top=35.dp,bottom=15.dp))
         Text("Sign in to your shared capital workspace.",color=MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(25.dp))
-        OutlinedTextField(model.baseUrl,{model.baseUrl=it},label={Text("Shared API URL")},placeholder={Text("https://your-workspace.onrender.com")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Uri))
+        GlassTextField(model.baseUrl,{model.baseUrl=it},label={Text("Shared API URL")},placeholder={Text("https://your-workspace.onrender.com")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Uri))
         Text("Paste the workspace address shown on the website.",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(vertical=8.dp))
-        OutlinedTextField(email,{email=it},label={Text("Email")},placeholder={Text("Your email address")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email))
+        GlassTextField(email,{email=it},label={Text("Email")},placeholder={Text("Your email address")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email))
         Spacer(Modifier.height(12.dp))
-        OutlinedTextField(password,{password=it},label={Text("Password")},placeholder={Text("Enter your password")},modifier=Modifier.fillMaxWidth(),singleLine=true,visualTransformation=PasswordVisualTransformation())
+        GlassTextField(password,{password=it},label={Text("Password")},placeholder={Text("Enter your password")},modifier=Modifier.fillMaxWidth(),singleLine=true,visualTransformation=PasswordVisualTransformation())
         if(model.error.isNotBlank())Text(model.error,color=MaterialTheme.colorScheme.error,modifier=Modifier.padding(top=12.dp))
         LiquidButton(onClick={model.login(email,password)},enabled=!model.busy&&email.isNotBlank()&&password.isNotBlank(),modifier=Modifier.fillMaxWidth().padding(top=22.dp).heightIn(min=50.dp)){Text(if(model.busy)"Signing in…" else "Sign in securely")}
 
     }
 }
 
-data class EntryField(val key:String,val label:String,val initial:String="",val choices:List<Pair<String,String>> = emptyList(),val number:Boolean=false,val optional:Boolean=false,val checkbox:Boolean=false)
+data class EntryField(val key:String,val label:String,val initial:String="",val choices:List<Pair<String,String>> = emptyList(),val number:Boolean=false,val optional:Boolean=false,val confirmation:Boolean=false)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -353,7 +353,7 @@ fun EntrySheet(kind:String,row:JSONObject,model:LedgerModel,onDismiss:()->Unit,o
         "person" -> { path="/people";listOf(EntryField("name","Full name"),EntryField("phone","Phone",optional=true),EntryField("notes","Internal notes",optional=true)) }
         "ipo" -> { path="/ipos";listOf(EntryField("company","Company name"),EntryField("symbol","Short label"),choice("category","Category",listOf("Mainboard","SME")),EntryField("open_date","Opening date",today),EntryField("close_date","Closing date",today),EntryField("allotment_date","Allotment date",today),EntryField("listing_date","Listing date",today),amount("price_low","Lower price (INR)"),amount("price","Upper price (INR)"),amount("lot_size","Shares per lot"),choice("status","Status",listOf("Upcoming","Open","Closed","Allotment Pending","Allotted","Listed","Completed")),EntryField("registrar","Registrar",optional=true),EntryField("official_url","Official HTTPS URL",optional=true),EntryField("notes","Source / notes",optional=true)) }
         "application" -> { path="/applications";listOf(EntryField("ipo_id","IPO",choices=data.rows("ipos").map{it.s("id") to it.s("company")}),EntryField("participant_id","Applicant",choices=people),EntryField("holder_id","Securities holder",choices=people),EntryField("beneficial_owner_id","Beneficial owner",choices=people),EntryField("reference","Application reference"),EntryField("applied_date","Application date",today),amount("lots","Lots","1"),amount("bid","Bid price (INR)"),amount("participant_percent","Participant profit share (%)"),amount("owner_percent","Capital provider profit share (%)"),amount("loss_percent","Separately agreed participant loss share (%)","0"),EntryField("agreement_reference","Profit agreement reference"),EntryField("loss_reference","Separate loss agreement reference"),EntryField("effective_date","Agreement effective date",today)) }
-        "capital","return" -> { path="/capital";listOf(choice("kind","Movement type",if(kind=="return")listOf("Unused Funds Returned","Capital Returned")else listOf("Advance to Participant","Unused Funds Returned","Capital Returned","Additional Capital","Opening Capital","Brokerage / Charges","Other Adjustment")),amount("amount","Amount (INR)"),EntryField("participant_id","Participant (blank for provider)",if(kind=="return")row.s("id")else "",choices=listOf("" to "Capital provider")+people,optional=true),dateField,ref,EntryField("confirmed","I verified the actual payment / receipt",checkbox=true)) }
+        "capital","return" -> { path="/capital";listOf(choice("kind","Movement type",if(kind=="return")listOf("Unused Funds Returned","Capital Returned")else listOf("Advance to Participant","Unused Funds Returned","Capital Returned","Additional Capital","Opening Capital","Brokerage / Charges","Other Adjustment")),amount("amount","Amount (INR)"),EntryField("participant_id","Participant (blank for provider)",if(kind=="return")row.s("id")else "",choices=listOf("" to "Capital provider")+people,optional=true),dateField,ref,EntryField("confirmed","I verified the actual payment / receipt",confirmation=true)) }
         "review" -> { path="/applications/${row.s("id")}/review";listOf(choice("status","Professional decision",listOf("Approved","Pending","Rejected")),EntryField("reference","Professional name and review reference"),dateField) }
         "status" -> {
             path="/applications/${row.s("id")}/status"
@@ -361,15 +361,14 @@ fun EntrySheet(kind:String,row:JSONObject,model:LedgerModel,onDismiss:()->Unit,o
             listOf(choice("status","Next lifecycle status",states),amount("block_amount","Reported block (INR)",row.s("amount")),ref)
         }
         "unblock" -> { path="/applications/${row.s("id")}/unblock";listOf(dateField,ref) }
-        "allotment" -> { path="/applications/${row.s("id")}/allotment";listOf(amount("quantity","Shares allotted"),amount("actual_debit","Actual debit (INR)"),amount("purchase_charges","Purchase charges (INR)","0"),dateField,ref,EntryField("confirmed","I verified the actual debit and shares",checkbox=true)) }
+        "allotment" -> { path="/applications/${row.s("id")}/allotment";listOf(amount("quantity","Shares allotted"),amount("actual_debit","Actual debit (INR)"),amount("purchase_charges","Purchase charges (INR)","0"),dateField,ref,EntryField("confirmed","I verified the actual debit and shares",confirmation=true)) }
         "sale" -> { path="/trades";listOf(EntryField("application_id","Application",row.s("application_id").ifBlank{row.s("id")},choices=apps),amount("quantity","Shares sold"),amount("price","Sale price per share (INR)"),amount("charges","Actual total charges (INR)","0"),dateField,ref) }
-        "receipt" -> { path="/trades/${row.s("id")}/receipt";listOf(dateField,ref,EntryField("confirmed","Net sale proceeds actually reached the administrator",checkbox=true)) }
+        "receipt" -> { path="/trades/${row.s("id")}/receipt";listOf(dateField,ref,EntryField("confirmed","Net sale proceeds actually reached the administrator",confirmation=true)) }
         "reverse" -> { path="/journals/${row.s("id")}/reverse";listOf(dateField,ref,EntryField("reason","Verified correction explanation (10+ characters)")) }
         "price" -> { path="/investments/${row.s("id")}/price";listOf(amount("price","Manual market estimate (INR)",row.s("market_price")),EntryField("timestamp","Observed at (ISO timestamp)",java.time.Instant.now().toString())) }
-        else -> { path="/settlements";listOf(EntryField("application_id","Application",choices=apps),amount("amount","Profit payment (INR)"),dateField,ref,EntryField("confirmed","I verified the actual profit payment",checkbox=true)) }
+        else -> { path="/settlements";listOf(EntryField("application_id","Application",choices=apps),amount("amount","Profit payment (INR)"),dateField,ref,EntryField("confirmed","I verified the actual profit payment",confirmation=true)) }
     }
     val values=rememberSaveable(kind,row.s("id"),saver=StringFieldsSaver){mutableStateMapOf<String,String>().apply{fields.forEach{put(it.key,if(it.key=="kind"&&row.s("kind").isNotBlank())row.s("kind")else it.initial.ifBlank{it.choices.firstOrNull()?.first?:""})}}}
-    val checked=rememberSaveable(kind,row.s("id"),saver=CheckedFieldsSaver){mutableStateMapOf<String,Boolean>()}
     val idempotency=rememberSaveable(kind,row.s("id")){UUID.randomUUID().toString()}
     var localError by rememberSaveable{mutableStateOf("")}
     ModalBottomSheet(onDismissRequest={if(!model.busy)onDismiss()}, containerColor=MaterialTheme.colorScheme.background, sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
@@ -377,30 +376,31 @@ fun EntrySheet(kind:String,row:JSONObject,model:LedgerModel,onDismiss:()->Unit,o
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(22.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
                 Text(kind.replaceFirstChar{it.uppercase()}+" entry",style=MaterialTheme.typography.headlineSmall)
                 Text("Enter the details from your verified record.",fontSize=13.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                fields.forEach { f ->
+                fields.filter{!it.confirmation}.forEach { f ->
                     var expanded by remember(f.key){mutableStateOf(false)}
-                    if(f.checkbox) Row(Modifier.fillMaxWidth().toggleable(value=checked[f.key]?:false,role=Role.Checkbox,onValueChange={checked[f.key]=it}),verticalAlignment=Alignment.CenterVertically) { Checkbox(checked[f.key]?:false,null);Text(f.label,fontSize=13.sp) }
-                    else if(f.choices.isNotEmpty()) ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it}) {
-                        OutlinedTextField(f.choices.find{it.first==values[f.key]}?.second?:"Select",{},label={Text(f.label)},readOnly=true,trailingIcon={IconButton(onClick={expanded=true}){Icon(Icons.Default.ExpandMore,"Choose")}},modifier=Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable))
+                    if(f.choices.isNotEmpty()) ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it}) {
+                        GlassTextField(f.choices.find{it.first==values[f.key]}?.second?:"Select",{},label={Text(f.label)},readOnly=true,trailingIcon={IconButton(onClick={expanded=true}){Icon(Icons.Default.ExpandMore,"Choose")}},modifier=Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable))
                         ExposedDropdownMenu(expanded,{expanded=false}){f.choices.forEach{(value,label)->DropdownMenuItem(text={Text(label)},onClick={values[f.key]=value;expanded=false})}}
-                    } else OutlinedTextField(values[f.key]?:"",{values[f.key]=it},label={Text(f.label+(if(f.optional)" (optional)"else ""))},placeholder={Text(entryPlaceholder(f.key,f.number))},shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=if(f.number)KeyboardType.Decimal else KeyboardType.Text))
+                    } else GlassTextField(values[f.key]?:"",{values[f.key]=it},label={Text(f.label+(if(f.optional)" (optional)"else ""))},placeholder={Text(entryPlaceholder(f.key,f.number))},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=if(f.number)KeyboardType.Decimal else KeyboardType.Text))
                 }
                 AnimatedVisibility(localError.isNotBlank(),enter=fadeIn()+slideInVertically { it/3 }) { Text(localError,color=MaterialTheme.colorScheme.error,fontSize=13.sp) }
                 if(model.error.isNotBlank())Text(model.error,color=MaterialTheme.colorScheme.error,fontSize=13.sp)
             }
+            val confirmation = fields.firstOrNull { it.confirmation }
+            if (confirmation != null) Text("By saving, you confirm: " + confirmation.label.removePrefix("I verified ").replaceFirstChar { it.lowercase() } + ".",
+                fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(horizontal=22.dp,vertical=4.dp))
             LiquidButton(enabled=!model.busy&&!model.offline,onClick={
                 try {
                     localError=""
-                    fields.filter{!it.optional&&!it.checkbox}.forEach{require(!values[it.key].isNullOrBlank()){ "${it.label} is required" }}
-                    fields.filter{it.checkbox}.forEach{require(checked[it.key]==true){"Confirm the verified movement before saving"}}
+                    fields.filter{!it.optional&&!it.confirmation}.forEach{require(!values[it.key].isNullOrBlank()){ "${it.label} is required" }}
                     val body=JSONObject()
-                    fields.forEach{f->body.put(f.key,if(f.checkbox)checked[f.key]?:false else if(f.key in listOf("lots","lot_size","quantity","participant_bps","owner_bps","loss_participant_bps"))values[f.key]!!.toInt()else values[f.key])}
+                    fields.forEach{f->body.put(f.key,if(f.confirmation)true else if(f.key in listOf("lots","lot_size","quantity","participant_bps","owner_bps","loss_participant_bps"))values[f.key]!!.toInt()else values[f.key])}
                     if(kind == "application") { listOf("participant_percent" to "participant_bps", "owner_percent" to "owner_bps", "loss_percent" to "loss_participant_bps").forEach { (input, output) -> body.put(output, BigDecimal(body.getString(input)).movePointRight(2).intValueExact()); body.remove(input) } }
                     if(kind in listOf("capital","return") && body.optString("participant_id").isBlank())body.put("participant_id",JSONObject.NULL)
                     if(kind in listOf("capital","return","allotment","sale","receipt","settlement","reverse"))body.put("idempotency_key",idempotency)
                     model.submit(path,body,onDone)
                 }catch(e:Exception){localError=e.message?:"Check the entered values"}
-            },modifier=Modifier.fillMaxWidth().padding(horizontal=22.dp,vertical=12.dp).heightIn(min=48.dp)){if(model.busy) { CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp,color=MaterialTheme.colorScheme.onPrimary);Spacer(Modifier.width(9.dp)) };Text(if(model.busy)"Saving…"else "Save record")}
+            },modifier=Modifier.fillMaxWidth().padding(horizontal=22.dp,vertical=12.dp).heightIn(min=48.dp)){if(model.busy) { CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp,color=MaterialTheme.colorScheme.onSurface);Spacer(Modifier.width(9.dp)) };Text(if(model.busy)"Saving…"else if(confirmation!=null)"Confirm and save" else "Save record")}
         }
     }
 }

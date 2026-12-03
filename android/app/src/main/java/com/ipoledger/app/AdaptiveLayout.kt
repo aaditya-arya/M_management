@@ -62,9 +62,6 @@ val RecordStateSaver = Saver<Pair<String, JSONObject>?, String>(
 val StringFieldsSaver = mapSaver<SnapshotStateMap<String, String>>(
     save = { it.toMap() }, restore = { saved -> mutableStateMapOf<String, String>().apply { saved.forEach { (key, value) -> put(key, value as String) } } }
 )
-val CheckedFieldsSaver = mapSaver<SnapshotStateMap<String, Boolean>>(
-    save = { it.toMap() }, restore = { saved -> mutableStateMapOf<String, Boolean>().apply { saved.forEach { (key, value) -> put(key, value as Boolean) } } }
-)
 
 private val destinations = listOf("Home" to Icons.Default.Home, "IPOs" to Icons.Default.Business,
     "Applications" to Icons.Default.Description, "People" to Icons.Default.People, "More" to Icons.Default.MoreHoriz)

@@ -1,4 +1,4 @@
-# Android testing build 0.2.0
+# Android testing build 0.2.1
 
 The Android client now uses a floating navigation dock, selected destination
 animation, layered panel highlights, button depth and spring press feedback.
@@ -28,3 +28,10 @@ taps, placeholders, required-field validation and first entry in a clean
 workspace. Existing phone/tablet/landscape/large-text, ledger and restoration
 checks remain in place. Physical-device sign-in, keyboard/system bars, biometric
 hardware, uploads and notifications still need testing after deployment.
+
+The 0.2.1 visual update uses rounded silver fields and buttons, opposing soft
+shadows and a fine reflective rim. Input labels stay visible, without rectangular
+outline borders. The separate verification checkbox is removed. Payment, receipt,
+allotment and settlement forms instead show their confirmation meaning next to
+**Confirm and save**; that deliberate action supplies the API confirmation flag.
+Other forms continue to use **Save record**. Server validation is unchanged.
