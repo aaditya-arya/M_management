@@ -56,13 +56,13 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title='IPO Ledger API', version='1.0.0', lifespan=lifespan,
+app = FastAPI(title='Ledger API', version='1.0.0', lifespan=lifespan,
               description='Exact-paise double-entry recordkeeping. No financial actions are automated.')
 
 
 @app.get('/api/v1/docs', include_in_schema=False)
 def api_docs():
-    return get_swagger_ui_html(openapi_url='/api/v1/openapi.json', title='IPO Ledger API')
+    return get_swagger_ui_html(openapi_url='/api/v1/openapi.json', title='Ledger API')
 
 
 @app.get('/api/v1/openapi.json', include_in_schema=False)
@@ -475,8 +475,8 @@ def export(kind: str, fmt: str, start: date | None = None, end: date | None = No
     ledger.audit(db, user, 'Report exported', user.id, {'kind': kind, 'format': fmt, 'participant_id': participant_id, 'ipo_id': ipo_id, 'start': start, 'end': end})
     if os.getenv('VERCEL'):
         return StreamingResponse((content[index:index+65536] for index in range(0, len(content), 65536)),
-                                 media_type=media, headers={'Content-Disposition': f'attachment; filename="ipo-ledger-{kind}.{fmt}"'})
-    return Response(content, media_type=media, headers={'Content-Disposition': f'attachment; filename="ipo-ledger-{kind}{"-demo" if DEMO else ""}.{fmt}"'})
+                                 media_type=media, headers={'Content-Disposition': f'attachment; filename="ledger-{kind}.{fmt}"'})
+    return Response(content, media_type=media, headers={'Content-Disposition': f'attachment; filename="ledger-{kind}{"-demo" if DEMO else ""}.{fmt}"'})
 
 
 @app.post('/api/v1/notifications/{notification_id}/read')

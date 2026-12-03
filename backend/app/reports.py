@@ -95,7 +95,7 @@ def report(db, user, kind, fmt, start=None, end=None, participant_id=None, ipo_i
     ]
     if user.role == 'participant':
         summary = summary[2:]
-    title = f"IPO Ledger · {'DEMO DATA · ' if demo else ''}{kind.title()} report"
+    title = f"Ledger · {'DEMO DATA · ' if demo else ''}{kind.title()} report"
     def safe(value):
         return "'"+value if isinstance(value, str) and value.startswith(('=', '+', '-', '@', '\t', '\r')) else value
     rows = [[safe(c) for c in row] for row in rows]

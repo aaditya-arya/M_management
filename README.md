@@ -1,4 +1,4 @@
-# IPO Ledger
+# Ledger
 
 A personal IPO capital desk: responsive React web application, native Kotlin/Jetpack Compose Android companion, and one FastAPI accounting service. Fictional demo data is clearly labelled. The system records financial operations; it does not submit applications, operate mandates, transfer funds or trade.
 

@@ -1,4 +1,4 @@
-# IPO Ledger implementation plan
+# Ledger implementation plan
 
 ## Architecture proposal
 

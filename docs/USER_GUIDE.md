@@ -1,4 +1,4 @@
-# Using IPO Ledger
+# Using Ledger
 
 ## Start with the source records
 

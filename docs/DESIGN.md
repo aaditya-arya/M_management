@@ -2,7 +2,7 @@
 
 The dashboard reference informs the visual language: light continuous surfaces,
 soft corners, muted dividers, restrained lime highlights and compact information
-groups. IPO Ledger keeps its own financial model. Capital cards are ledger
+groups. Ledger keeps its own financial model. Capital cards are ledger
 summaries; they are not debit/credit cards or bank/payment integrations.
 
 ## Shared priorities

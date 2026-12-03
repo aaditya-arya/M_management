@@ -1,4 +1,4 @@
-# Use IPO Ledger from any device or location
+# Use Ledger from any device or location
 
 The repository stores the source code. The running application needs a server and
 a durable database; a GitHub push by itself does not host the application.
@@ -15,7 +15,7 @@ volume holds uploaded receipts. Caddy provides the public HTTPS endpoint.
 flowchart LR
     Browser[Web browser] -->|HTTPS| Proxy[Caddy on your domain]
     Android[Native Android app] -->|HTTPS| Proxy
-    Proxy --> App[IPO Ledger web and API]
+    Proxy --> App[Ledger web and API]
     App --> DB[(PostgreSQL)]
     App --> Files[(Private receipt volume)]
     DB -. scheduled backup .-> Backup[Encrypted off-server backups]

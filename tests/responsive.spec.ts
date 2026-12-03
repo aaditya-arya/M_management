@@ -115,7 +115,7 @@ test('Android download provides the real release and workspace address on phone'
   const downloadPromise=page.waitForEvent('download');
   await dialog.getByRole('link',{name:'Download Android app',exact:true}).click();
   const download=await downloadPromise;
-  expect(download.suggestedFilename()).toBe('download-check.apk');
+  expect(download.suggestedFilename()).toMatch(/^Ledger-\d+\.\d+\.\d+-testing\.apk$/);
   await download.cancel();
   await expect(dialog.getByRole('status').filter({hasText:'Download requested.'})).toBeVisible();
   await expect(dialog.locator('.workspace-address')).toContainText('http://127.0.0.1:5180');

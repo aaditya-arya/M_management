@@ -48,3 +48,13 @@ test('unavailable release manifest explains the failure', async ({ page }) => {
   await page.goto('/?download=android');
   await expect(page.getByRole('alert')).toContainText('The Android download is unavailable.');
 });
+
+test('a changed testing certificate explains the installation limit', async ({ page }) => {
+  await page.route('**/android-release.json', route => route.fulfill({ json: {
+    ...release, requiresFreshInstall: true,
+    installationNote: 'Testing certificate changed. Confirm your records are synced before removing the older app.',
+  } }));
+  await page.goto('/?download=android');
+  await expect(page.getByRole('note')).toContainText('Testing certificate changed.');
+  await expect(page.getByText('Compatible builds update in place', { exact: false })).toHaveCount(0);
+});
