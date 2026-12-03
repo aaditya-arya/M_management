@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 
 class Strict(BaseModel):
@@ -12,11 +12,12 @@ Money = Annotated[str, Field(pattern=r'^\d{1,9}(\.\d{1,2})?$', max_length=12)]
 PositiveInt = Annotated[int, Field(strict=True, gt=0, le=100000000)]
 Bps = Annotated[int, Field(strict=True, ge=0, le=10000)]
 Reference = Annotated[str, Field(min_length=3, max_length=100)]
+Password = Annotated[str, StringConstraints(strip_whitespace=False)]
 
 
 class Login(Strict):
     email: str = Field(min_length=3, max_length=254)
-    password: str = Field(min_length=1, max_length=200)
+    password: Password = Field(min_length=1, max_length=200)
     mobile: bool = False
 
 
@@ -148,4 +149,4 @@ class ReverseInput(FinancialInput):
 class AccountInput(Strict):
     participant_id: str
     email: str = Field(min_length=5, max_length=254)
-    password: str = Field(min_length=12, max_length=200)
+    password: Password = Field(min_length=12, max_length=200)

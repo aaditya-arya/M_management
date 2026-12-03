@@ -56,3 +56,8 @@ For SQLite demo backups, use Python's `sqlite3.Connection.backup()` API while ru
 Restore into an empty, isolated database first using `pg_restore --dbname=<new-database> <backup.dump>`. Restore the matching evidence snapshot to a separate directory, set its DATABASE_URL/STORAGE_PATH, and start the matching application version. Check `/api/v1/health`, sign-in, complete journal balance, investment-cost reconciliation, participant access and evidence checksums/downloads. Compare capital/cash/advances/payables and row counts to the backup manifest. Only switch the HTTPS origin after those checks pass. Retain the old database untouched during a rollback window.
 
 For a lost Android device, revoke all relevant session rows through an administrator-controlled database procedure, rotate the user's password, and remove the device's access at the identity/network layer as appropriate. A dedicated device/session-management UI is not included yet. Password changes/session revocation should be handled as an audited operational procedure until that UI exists.
+
+An owner-controlled administrator recovery is available through deployment
+environment settings; see [Vercel password recovery](VERCEL_SETUP.md#recover-an-existing-administrator-password).
+It resets the selected administrator once per request identifier, revokes their
+existing sessions and appends an audit without changing ledger entries.

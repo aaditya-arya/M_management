@@ -25,7 +25,7 @@ def bootstrap(demo):
         if not email or not password or len(password) < 12:
             raise RuntimeError('Set ADMIN_EMAIL and ADMIN_PASSWORD (12+ characters) for first production startup')
         admin = User(name='Arjun Mehta' if demo else os.getenv('ADMIN_NAME', 'Administrator'),
-                     email=email.lower(), password_hash=hash_password(password), role='admin')
+                     email=email.strip().lower(), password_hash=hash_password(password), role='admin')
         db.add(admin)
         db.flush()
         db.add(CapitalAccount(label='Capital provider INR bank', owner_user_id=admin.id))

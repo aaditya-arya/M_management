@@ -29,7 +29,7 @@ def test_fresh_database_migration_and_history_protection(tmp_path):
 def test_new_personal_workspace_has_no_demo_financial_records(tmp_path):
     url = 'sqlite:///' + (tmp_path/'personal.db').as_posix()
     env = {**os.environ, 'DATABASE_URL': url, 'DEMO_MODE':'false', 'COOKIE_SECURE':'false',
-           'ADMIN_EMAIL':'owner@test.local', 'ADMIN_NAME':'Workspace owner', 'ADMIN_PASSWORD':'FreshWorkspace!123',
+           'ADMIN_EMAIL':' Owner@Test.Local ', 'ADMIN_NAME':'Workspace owner', 'ADMIN_PASSWORD':'FreshWorkspace!123',
            'STORAGE_PATH':str(tmp_path/'receipts'), 'EVIDENCE_STORAGE':'database'}
     script = """
 from backend.app.main import app

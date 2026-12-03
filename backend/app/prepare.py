@@ -18,6 +18,8 @@ def prepare():
             migrate()
             initialize()
             bootstrap(os.getenv('DEMO_MODE', 'false' if os.getenv('VERCEL') else 'true').lower() == 'true')
+            from .reset_admin_password import apply_requested_password_reset
+            apply_requested_password_reset()
         finally:
             if postgres:
                 connection.execute(text('SELECT pg_advisory_unlock(827041230)'))

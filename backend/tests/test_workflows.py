@@ -467,3 +467,51 @@ def test_vercel_live_stream_finishes_before_function_deadline(env, monkeypatch):
     async def consume():
         return [chunk async for chunk in response.body_iterator]
     assert asyncio.run(consume()) == []
+
+
+def test_admin_password_reset_revokes_sessions_and_preserves_ledger(env):
+    from backend.app.reset_admin_password import reset_admin_password, ACTION
+    from backend.app.models import SessionToken
+    before = snap(env)
+    password = 'NewRecoveryPassword!123'
+    assert reset_admin_password(' ADMIN@TEST.LOCAL ', password, 'test-recovery-1', env['factory']) is True
+    assert env['client'].get('/api/v1/snapshot').status_code == 401
+    assert env['client'].post('/api/v1/auth/login', json={'email':'admin@test.local','password':'SecureTest!123'}).status_code == 401
+    assert env['client'].post('/api/v1/auth/login', json={'email':'admin@test.local','password':password}).status_code == 200
+    after = snap(env)
+    assert before['journals'] == after['journals'] and before['kpis'] == after['kpis']
+    with env['factory']() as db:
+        event = db.scalar(select(AuditLog).where(AuditLog.action == ACTION))
+        assert event is not None and password not in event.detail and 'scrypt' not in event.detail
+    # Repeated builds must not change the password or revoke the newly created session.
+    assert reset_admin_password('admin@test.local', 'DifferentPassword!456', 'test-recovery-1', env['factory']) is False
+    assert env['client'].get('/api/v1/snapshot').status_code == 200
+    assert env['client'].post('/api/v1/auth/login', json={'email':'admin@test.local','password':password}).status_code == 200
+
+
+def test_admin_recovery_cannot_reset_participant_or_unknown_account(env):
+    from backend.app.reset_admin_password import reset_admin_password
+    for email in ('person@test.local', 'missing@test.local'):
+        with pytest.raises(ValueError, match='No unique administrator'):
+            reset_admin_password(email, 'RecoveryPassword!123', 'test-recovery-2', env['factory'])
+    assert env['client'].get('/api/v1/snapshot').status_code == 200
+
+
+def test_admin_recovery_rolls_back_password_and_session_changes_on_audit_failure(env, monkeypatch):
+    from backend.app import reset_admin_password as recovery
+    def fail_audit(*args, **kwargs):
+        raise RuntimeError('Simulated recovery audit failure')
+    monkeypatch.setattr(recovery, 'audit', fail_audit)
+    with pytest.raises(RuntimeError):
+        recovery.reset_admin_password('admin@test.local', 'RecoveryPassword!123', 'test-recovery-3', env['factory'])
+    assert env['client'].get('/api/v1/snapshot').status_code == 200
+    assert env['client'].post('/api/v1/auth/login',json={'email':'admin@test.local','password':'SecureTest!123'}).status_code == 200
+
+
+def test_password_whitespace_is_not_silently_changed_at_sign_in(env):
+    password = '  ExactPassword!123  '
+    with env['factory'].begin() as db:
+        admin = db.scalar(select(User).where(User.role == 'admin'))
+        admin.password_hash = hash_password(password)
+    assert env['client'].post('/api/v1/auth/login',json={'email':'admin@test.local','password':password}).status_code == 200
+    assert env['client'].post('/api/v1/auth/login',json={'email':'admin@test.local','password':password.strip()}).status_code == 401
