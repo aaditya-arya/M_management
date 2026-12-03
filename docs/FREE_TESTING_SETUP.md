@@ -51,6 +51,27 @@ version, size, SHA-256 and source commit. Neither the APK nor signing key is
 committed as source. [ANDROID_TESTING.md](ANDROID_TESTING.md) describes the UI
 changes and device acceptance scope.
 
+## Verify the deployed service and live synchronization
+
+After deployment, run this from your checkout using the public Render URL:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/verify-live.py https://your-workspace.onrender.com
+```
+
+It prompts privately for the password, checks the served website/download manifest,
+signs in using both web cookies and Android-style bearer tokens, compares their
+records, and opens both authenticated event streams. A third sign-in supplies an
+audit-only change; both streams must receive its new version. The script then
+confirms financial records are unchanged and signs out its temporary sessions.
+It creates no people, IPOs, transactions or payments. Run it while the workspace
+is idle so another user's simultaneous financial write does not affect comparison.
+
+This verifies the shared service and authentication paths. Installing the APK
+on your phone is still needed to check physical Android behavior and background
+connectivity. Free hosting can wake slowly after inactivity; changes synchronize
+while the server and clients are connected.
+
 ## Persistence and free-plan boundaries
 
 [Render Free](https://render.com/docs/free) sleeps after inactivity and its disk

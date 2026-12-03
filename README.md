@@ -2,6 +2,12 @@
 
 A personal IPO capital desk: responsive React web application, native Kotlin/Jetpack Compose Android companion, and one FastAPI accounting service. Fictional demo data is clearly labelled. The system records financial operations; it does not submit applications, operate mandates, transfer funds or trade.
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Faaditya-arya%2FM_management)
+
+Use the [Render + Neon setup guide](docs/FREE_TESTING_SETUP.md) for the private
+database and initial administrator settings. Both clients connect to the same
+HTTPS workspace and receive live change events.
+
 ## Run the local demo
 
 Requirements: Node 22+, Python 3.14 (the tested environment), Java 17 for Android. From this directory in PowerShell:
