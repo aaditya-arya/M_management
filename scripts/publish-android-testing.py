@@ -22,10 +22,17 @@ API = 'https://api.github.com/repos/' + REPO
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--version', required=True)
-    parser.add_argument('--apk', type=Path, default=ROOT / 'android/app/build/outputs/apk/debug/app-debug.apk')
+    parser.add_argument('--apk', type=Path, default=ROOT / 'android/app/build/outputs/apk/sideload/app-sideload.apk')
     args = parser.parse_args()
     if not args.apk.is_file():
         raise SystemExit('Build and validate the APK first.')
+    metadata_path = args.apk.parent / 'output-metadata.json'
+    if not metadata_path.is_file():
+        raise SystemExit('Gradle output-metadata.json is required beside the APK to verify its version.')
+    metadata = json.loads(metadata_path.read_text(encoding='utf-8'))
+    output = next((item for item in metadata.get('elements', []) if item.get('outputFile') == args.apk.name), None)
+    if metadata.get('applicationId') != 'com.ipoledger.app' or not output or output.get('versionName') != args.version:
+        raise SystemExit('APK build metadata does not match the Ledger package and requested version.')
     if subprocess.check_output(['git', 'diff', '--name-only', 'HEAD', '--', 'android'], cwd=ROOT, text=True).strip():
         raise SystemExit('Commit and push Android source changes before publishing.')
     token = os.environ.get('GITHUB_TOKEN')
@@ -58,7 +65,7 @@ def main():
         release = request(API + '/releases', json.dumps({
             'tag_name': tag, 'target_commitish': commit, 'name': 'Android ' + args.version + ' - Testing build',
             'prerelease': True, 'draft': False,
-            'body': 'Validated debug-signed testing build. Android 9+. Connect to your deployed HTTPS workspace and sign in with your own account.\n\n'
+            'body': 'Optimized testing build signed with the existing testing certificate. Android 9+. Connect to your deployed HTTPS workspace and sign in with your own account.\n\n'
                     'Source: ' + commit + '\nSHA-256: `' + digest + '`\n\n'
                     'This is not a Google Play or production-signed release. Physical-device acceptance remains required.'
         }).encode())

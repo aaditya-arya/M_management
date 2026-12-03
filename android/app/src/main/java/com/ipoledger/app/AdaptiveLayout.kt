@@ -159,13 +159,13 @@ fun AdaptiveNavigation(selected: String, window: AdaptiveWindow, choose: (String
         ) {
             Surface(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .liquidGlass(RoundedCornerShape(36.dp), elevation = 10.dp)
                     .testTag("navigation-bar"),
                 shape = RoundedCornerShape(36.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 18.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                color = Color.Transparent,
+                shadowElevation = 0.dp
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -205,7 +205,7 @@ fun AdaptiveNavigation(selected: String, window: AdaptiveWindow, choose: (String
                             )
                             Box(
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .weight(if (active && !largeText && window.widthDp >= 360) 2f else 1f)
                                     .height(50.dp)
                                     .selectable(
                                         selected = active,
@@ -218,13 +218,15 @@ fun AdaptiveNavigation(selected: String, window: AdaptiveWindow, choose: (String
                                     .semantics { contentDescription = dest.key },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Box(
+                                Row(
                                     modifier = Modifier
-                                        .size(48.dp)
+                                        .height(48.dp)
+                                        .fillMaxWidth()
                                         .graphicsLayer { scaleX = scale; scaleY = scale }
-                                        .clip(CircleShape)
+                                        .clip(RoundedCornerShape(26.dp))
                                         .background(fill),
-                                    contentAlignment = Alignment.Center
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
                                         imageVector = if (active) dest.activeIcon else dest.outlineIcon,
@@ -232,6 +234,11 @@ fun AdaptiveNavigation(selected: String, window: AdaptiveWindow, choose: (String
                                         modifier = Modifier.size(22.dp),
                                         tint = tint
                                     )
+                                    if (active && !largeText && window.widthDp >= 360) {
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(dest.railLabel, color = tint, fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    }
                                 }
                             }
                         }

@@ -28,12 +28,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -324,6 +326,30 @@ fun SegmentedAllocationBar(
     }
 }
 
+/** Layered reflection and a soft shadow without blurring the text or controls. */
+@Composable
+fun Modifier.liquidGlass(
+    shape: Shape = RoundedCornerShape(24.dp),
+    tint: Color = MaterialTheme.colorScheme.surface,
+    elevation: Dp = 6.dp
+): Modifier {
+    val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    return this
+        .shadow(elevation, shape, clip = false,
+            ambientColor = Color.Black.copy(alpha = 0.10f),
+            spotColor = Color.Black.copy(alpha = 0.15f))
+        .background(Brush.linearGradient(listOf(
+            if (light) Color.White.copy(alpha = 0.94f) else Color(0xFF34343F),
+            tint.copy(alpha = 0.96f),
+            if (light) Color(0xFFE9E9F0).copy(alpha = 0.90f) else tint
+        )), shape)
+        .border(1.dp, Brush.linearGradient(listOf(
+            Color.White.copy(alpha = if (light) 0.95f else 0.28f),
+            Color.White.copy(alpha = 0.10f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+        )), shape)
+}
+
 @Composable
 fun GlassPanel(
     modifier: Modifier = Modifier,
@@ -332,12 +358,11 @@ fun GlassPanel(
 ) {
     val shape = RoundedCornerShape(radius)
     Surface(
-        modifier = modifier,
+        modifier = modifier.liquidGlass(shape),
         shape = shape,
-        color = MaterialTheme.colorScheme.surface,
+        color = Color.Transparent,
         tonalElevation = 0.dp,
-        shadowElevation = 2.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shadowElevation = 0.dp
     ) {
         Column(content = content)
     }
@@ -371,13 +396,13 @@ fun GlassTextField(
         animationSpec = tween(180),
         label = "field fill"
     )
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(22.dp)
     TextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier
-            .clip(shape)
-            .border(width = if (focused) 1.5.dp else 1.dp, color = borderColor, shape = shape),
+            .liquidGlass(shape, fillColor, if (focused) 5.dp else 2.dp)
+            .then(if (focused) Modifier.border(1.5.dp, borderColor, shape) else Modifier),
         enabled = enabled,
         readOnly = readOnly,
         label = label,
@@ -391,9 +416,9 @@ fun GlassTextField(
         textStyle = textStyle,
         shape = shape,
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = fillColor,
-            unfocusedContainerColor = fillColor,
-            disabledContainerColor = fillColor.copy(alpha = 0.6f),
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
             disabledIndicatorColor = Color.Transparent,
@@ -420,19 +445,30 @@ fun LiquidButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(28.dp)
+    val pressed by interaction.collectIsPressedAsState()
+    val primary = MaterialTheme.colorScheme.primary
     Button(
         onClick = onClick,
         modifier = modifier
             .pressScale(interaction)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.48f },
+            .graphicsLayer { alpha = if (enabled) 1f else 0.48f }
+            .shadow(if (pressed || !enabled) 1.dp else 7.dp, shape,
+                ambientColor = Color.Black.copy(alpha = 0.12f),
+                spotColor = Color.Black.copy(alpha = 0.20f))
+            .background(Brush.verticalGradient(listOf(
+                primary.copy(alpha = 0.80f), primary, primary
+            )), shape)
+            .border(1.dp, Brush.verticalGradient(listOf(
+                Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0.04f)
+            )), shape),
         enabled = enabled,
         shape = shape,
         interactionSource = interaction,
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
+            containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            disabledContainerColor = MaterialTheme.colorScheme.primary,
+            disabledContainerColor = Color.Transparent,
             disabledContentColor = MaterialTheme.colorScheme.onPrimary
         ),
         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 15.dp),
@@ -465,10 +501,9 @@ fun QuickActionCircle(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Surface(
-            modifier = Modifier.size(52.dp),
+            modifier = Modifier.size(52.dp).liquidGlass(CircleShape, MaterialTheme.colorScheme.surfaceVariant, 3.dp),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            color = Color.Transparent
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(

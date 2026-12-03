@@ -186,13 +186,7 @@ fun LedgerHome(
         item(span = { GridItemSpan(maxLineSpan) }) {
             val realized = k.s("realized").toBigDecimalOrNull() ?: BigDecimal.ZERO
             val realizedPositive = realized.signum() >= 0
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 4.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            GlassPanel(modifier = Modifier.fillMaxWidth(), radius = 28.dp) {
                 Box(Modifier.fillMaxWidth()) {
                     AuroraCornerGlow(Modifier.matchParentSize())
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -3,11 +3,21 @@ android {
     namespace = "com.ipoledger.app"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.ipoledger.app"; minSdk = 28; targetSdk = 36; versionCode = 5; versionName = "0.3.1"
+        applicationId = "com.ipoledger.app"; minSdk = 28; targetSdk = 36; versionCode = 6; versionName = "0.3.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "DEFAULT_API_BASE_URL", "\"https://m-management-rbox.vercel.app\"")
     }
-    buildTypes { release { isMinifyEnabled = false; isDebuggable = false } }
+    buildTypes {
+        release { isMinifyEnabled = false; isDebuggable = false }
+        create("sideload") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
