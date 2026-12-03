@@ -1,0 +1,44 @@
+# Delivery status — 3 December 2026
+
+This is a runnable implementation with a tested accounting backend, an interactive web application and a compiled native Android companion. It is ready for local evaluation with labelled demo data. It has not been represented as a production-certified financial platform.
+
+## Implemented
+
+- React/TypeScript web application with all requested main destinations, responsive layouts, light/dark appearance, source-record drawers, typed entry forms, search, filters, explicit loading/empty/error states and accessible navigation/dialogs.
+- Exact integer-paise double-entry accounting, Decimal calculations, transactional writes, journal reconciliation, source references, duplicate protection and protected audit history.
+- Distinct capital provider, applicant, securities holder and beneficial owner; a recorded professional review gates operational application transitions.
+- IPO and participant management; immutable per-application profit/loss agreements; mandate/block/unblock states; verified allotment debits; partial/full sales; independent proceeds receipts; profit allocations; partial settlements; ledger-backed balances and exports.
+- Coordinated correction/reversal of contributions, advances, returns, charges, suspense, acquisition debits, trades, sale receipts and settlements. Dependency checks prevent undoing acquisitions with active sales or trades with active receipts/overpaid entitlement. Original journals, trades and payments remain in history; acquisition materialization changes retain before/after audit facts.
+- Normalized SQLAlchemy schema and three Alembic migrations; PostgreSQL deferred journal-balance triggers and SQLite/PostgreSQL append-only audit/journal/agreement/allocation protection.
+- Scrypt passwords, hashed opaque access/refresh tokens, refresh rotation, HttpOnly/SameSite web cookies, CSRF request/origin checks, login rate limiting, admin/participant enforcement and participant-level read/export/evidence isolation.
+- PDF/PNG/JPEG evidence uploads with size/type/signature checks, SHA256 records and protected downloads; durable filesystem storage configuration.
+- CSV/XLSX/PDF statements, participant/IPO/date filters, actual journal lines and derived summaries; exports are audited and demo-labelled.
+- Authenticated event streams for changes from either client, with permission-checked snapshot refresh; a separate API write was observed updating the open browser without an explicit refresh.
+- Native Kotlin/Compose Android Home/IPOs/Applications/People/More, record details, entry workflows, search/status filters, capital/holdings/trade/settlement/history/reconciliation views, authenticated report downloads, evidence upload, encrypted recent snapshot, offline indicator, Keystore session storage, biometric unlock, light/dark appearance and opt-in local reminders.
+- Gradle wrapper, debug APK, signed-release instructions, API documentation, deployment configuration, user guide and backup/restore instructions.
+
+## Verification
+
+The automated suite covers zero/one/multiple/partial allotment, partial/final exits, profit/loss/charges, independent profit/loss shares, several participants on one IPO, advances/unblocks/actual returns, partial/over settlements, duplicate requests, invalid references/quantities, participant access, database failure rollback, mobile bearer/web cookie access to the same state, rotating refresh tokens, ledger/holding reconciliation, correction dependencies and corrected re-entry. PostgreSQL-specific checks exercise deferred rejection of unbalanced journals and concurrent oversell prevention. Migration tests verify creation and immutable audits. Browser checks cover navigation, source details, real capital entry/reversal, exports, theme, mobile layout and external-change refresh. Android unit tests verify Indian currency formatting.
+
+Executed checks: 36 PostgreSQL tests passed; 34 SQLite tests passed with the two PostgreSQL-only cases skipped; five browser end-to-end tests passed; two Android JVM tests passed; web production build and Android debug assembly passed. Screenshots and the packaged debug APK are in `artifacts/`. The temporary PostgreSQL server was stopped; its ignored test files remain under `artifacts/pg-test/` because automatic approval blocked recursive cleanup. Backend tests use isolated databases; browser contribution tests post a compensating reversal so they do not change the demo capital balance.
+
+## Remaining verification and operational boundaries
+
+- No Android device or emulator was connected/configured. The APK compiles and JVM tests pass; device-level sign-in, biometric hardware, Android file picking, notifications, offline/reconnect and multiple Android screen sizes still require the manual checks below. The shared API contract is tested, but that does not substitute for APK runtime verification.
+- No public deployment or organization-owned release signing was performed. Docker configuration and HTTPS deployment instructions are provided; the Docker image itself has not been built here because Docker Engine was unavailable. PostgreSQL was tested with a checksum-verified temporary portable PostgreSQL 17.12 runtime, independent of the stopped Docker installation.
+- Legal, tax and accounting approval of the funding/ownership arrangement must come from the user's professional. Software review fields do not supply that approval. All charges/taxes and market estimates are manually entered; no live IPO/pricing/registrar feed is claimed.
+- No dedicated password-reset, session/device-revocation or backup-scheduler UI is included. Those operations currently require the controlled operational procedures in OPERATIONS.md. Evidence is private filesystem storage, not a cloud object-storage integration. Alarms must be rescheduled after reboot. Notifications are reminders, not confirmation records.
+- Backdated financial posting is allowed for recordkeeping. A filtered report shows period movements, not a reconstructed historical holdings/market-price snapshot. Current unrealized estimates are labelled as export-time estimates.
+- Legacy receipt journals without a unique source match are not automatically reversed. They remain visible for reviewed reconciliation rather than guessing at a linked trade.
+- The small-workspace login rate limiter is in process memory. The documented deployment uses one worker; production scaling needs a shared/proxy rate limiter. The event stream checks for committed changes every second; it does not promise zero-latency delivery.
+
+## Android acceptance checks
+
+1. On Android 9+ and a current Android release, install the debug APK and connect to the shared API; verify demo labelling and participant restrictions.
+2. Register a draft, record its review, progress the mandate and allotment, enter a partial sale, confirm proceeds and settle profit. Verify each change appears on the web and that web writes appear on Android.
+3. Upload a real PDF/photo receipt and save each report format through Android's document picker. Check denied permissions and network failures.
+4. Enable biometrics on supported hardware, background/reopen the app, cancel authentication, retry, then sign out. Confirm cached data is cleared.
+5. Disable connectivity, view the last encrypted snapshot, verify the offline timestamp and disabled writes, reconnect and confirm refresh.
+6. Schedule notifications with granted/denied permission, verify reminder wording and issue dates, and check application closing/allotment/listing reminders on a real device.
+7. Repeat in light/dark mode, larger system font sizes, portrait/landscape and a tablet. Review a production restore drill and obtain professional sign-off before real record entry.

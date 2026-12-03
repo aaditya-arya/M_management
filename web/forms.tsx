@@ -1,0 +1,110 @@
+import { useEffect, useRef, useState } from 'react';
+import { X, LoaderCircle, ShieldCheck, Info } from 'lucide-react';
+import { api, today, inr } from './api';
+import type { Row, Snapshot } from './api';
+
+type Field={name:string;label:string;type?:string;options?:{value:string;label:string}[];value?:string;required?:boolean;hint?:string;min?:string;max?:string;step?:string};
+export type Action={kind:string;record?:Row};
+const option=(value:string,label?:string)=>({value,label:label||value});
+
+export function Dialog({title,subtitle,onClose,children,wide=false}:{title:string;subtitle?:string;onClose:()=>void;children:React.ReactNode;wide?:boolean}) {
+  const ref=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{const el=ref.current;el?.showModal();return()=>el?.close();},[]);
+  return <dialog ref={ref} className={wide?'dialog wide':'dialog'} onCancel={onClose} onClick={e=>{if(e.target===e.currentTarget)onClose();}}><header><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div><button className="icon-button" onClick={onClose} aria-label="Close dialog"><X size={20}/></button></header>{children}</dialog>;
+}
+
+export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snapshot;onClose:()=>void;onDone:()=>Promise<void>}) {
+  const r=action.record||{}, kind=action.kind;
+  const people=data.people.map(p=>option(p.id,p.name));
+  const applications=data.applications.map(a=>option(a.id,`${a.reference} · ${data.ipos.find(i=>i.id===a.ipo_id)?.company}`));
+  const dates:Field[]=[{name:'date',label:'Transaction date',type:'date',value:today()},{name:'reference',label:'Bank / document reference',hint:'A reference to the independently checked source.'}];
+  let title='',description='',path='',method='POST', fields:Field[]=[];
+  const options=(items:string[])=>items.map(v=>option(v));
+  if(kind==='person') {
+    title=r.id?'Edit participant':'Add a participant';path='/people'+(r.id?'/'+r.id:'');method=r.id?'PATCH':'POST';
+    fields=[{name:'name',label:'Full name',value:r.name},{name:'phone',label:'Phone number',required:false,value:r.phone},{name:'status',label:'Profile status',options:options(['Active','Inactive']),value:r.status||'Active'},{name:'notes',label:'Internal notes',type:'textarea',required:false,value:r.notes}];
+  } else if(kind==='ipo') {
+    title=r.id?'Edit IPO':'Add an IPO';description='Enter verified issue information. There is no live market feed.';path='/ipos'+(r.id?'/'+r.id:'');method=r.id?'PATCH':'POST';
+    fields=[{name:'company',label:'Company name',value:r.company},{name:'symbol',label:'Short label / symbol',value:r.symbol||'IPO'},
+      {name:'category',label:'Issue category',options:options(['Mainboard','SME']),value:r.category||'Mainboard'},
+      ...['open_date','close_date','allotment_date','listing_date'].map(name=>({name,label:{open_date:'Opening date',close_date:'Closing date',allotment_date:'Allotment date',listing_date:'Listing date'}[name]!,type:'date',value:r[name]||today()})),
+      {name:'price_low',label:'Lower issue price (₹)',type:'number',step:'0.01',min:'0.01',value:r.price_low},{name:'price',label:'Upper issue price (₹)',type:'number',step:'0.01',min:'0.01',value:r.price},
+      {name:'lot_size',label:'Shares per lot',type:'number',step:'1',min:'1',value:r.lot_size?.toString()},
+      {name:'status',label:'Issue status',options:options(['Upcoming','Open','Closed','Allotment Pending','Allotted','Listed','Completed']),value:r.status||'Upcoming'},
+      {name:'registrar',label:'Registrar',required:false,value:r.registrar},{name:'official_url',label:'Official issue URL (HTTPS)',type:'url',required:false,value:r.official_url},
+      {name:'notes',label:'Notes / data source',type:'textarea',required:false,value:r.notes}];
+  } else if(kind==='application') {
+    title='Register application';description='Starts in Draft. The funding and ownership arrangement requires a recorded professional review.';path='/applications';
+    fields=[{name:'ipo_id',label:'IPO',options:data.ipos.map(i=>option(i.id,`${i.company} · ${i.status}`))},
+      {name:'participant_id',label:'Applicant',options:people},{name:'holder_id',label:'Securities holder',options:people},
+      {name:'beneficial_owner_id',label:'Beneficial owner',options:people},{name:'reference',label:'Unique application reference'},
+      {name:'applied_date',label:'Application date',type:'date',value:today()},{name:'lots',label:'Lots applied',type:'number',min:'1',step:'1',value:'1'},
+      {name:'bid',label:'Bid price per share (₹)',type:'number',step:'0.01',min:'0.01'},
+      {name:'participant_percent',label:'Participant profit share (%)',type:'number',step:'0.01',min:'0',max:'100',value:'40'},
+      {name:'owner_percent',label:'Capital provider profit share (%)',type:'number',step:'0.01',min:'0',max:'100',value:'60'},
+      {name:'loss_percent',label:'Participant loss share (%)',type:'number',step:'0.01',min:'0',max:'100',value:'0',hint:'A separate loss agreement is required. 0% means the capital provider bears losses.'},
+      {name:'agreement_reference',label:'Profit agreement reference'},{name:'loss_reference',label:'Separate loss agreement reference'},
+      {name:'effective_date',label:'Agreement effective date',type:'date',value:today()},{name:'notes',label:'Notes',type:'textarea',required:false}];
+  } else if(kind==='capital') {
+    title='Record capital movement';description='Record a verified movement. Blocks and unblocks never move administrator cash.';path='/capital';
+    fields=[{name:'kind',label:'Transaction type',options:options(['Opening Capital','Additional Capital','Advance to Participant','Unused Funds Returned','Capital Returned','Brokerage / Charges','Other Adjustment']),value:r.kind||'Advance to Participant'},
+      {name:'amount',label:'Amount (₹)',type:'number',step:'0.01',min:'0.01'},
+      {name:'participant_id',label:'Participant (for advances / returns)',options:[option('','Capital provider / no participant'),...people],required:false,value:r.participant_id||''},
+      {name:'application_id',label:'Linked application (optional)',options:[option('','Not application-specific'),...applications],required:false},...dates,
+      {name:'confirmed',label:'I have verified the actual payment or receipt',type:'checkbox'}];
+  } else if(kind==='review') {
+    title='Record professional review';description='Record the professional’s decision on funding, ownership and the profit/loss arrangement.';path=`/applications/${r.id}/review`;
+    fields=[{name:'status',label:'Review outcome',options:options(['Approved','Pending','Rejected'])},{name:'reference',label:'Professional name and review reference'}, {name:'date',label:'Review date',type:'date',value:today()}];
+  } else if(kind==='status') {
+    title='Update application';description='Reported mandate blocks remain separate from actual bank debits.';path=`/applications/${r.id}/status`;
+    const states:Row={'Draft':['Submitted','Rejected'],'Submitted':['Mandate Pending','Block Confirmed','Rejected'],'Mandate Pending':['Block Confirmed','Rejected'],'Block Confirmed':['Allotment Pending','Not Allotted','Rejected'],'Allotment Pending':['Not Allotted','Rejected']};
+    fields=[{name:'status',label:'Next status',options:options(states[r.status]||[])},{name:'block_amount',label:'Confirmed blocked amount (₹)',type:'number',step:'0.01',value:r.amount||'0',hint:'Used only when recording Block Confirmed.'},{name:'reference',label:'Source / mandate reference'}];
+  } else if(kind==='allotment') {
+    title='Confirm allotment debit';description='Creates a holding and moves cost from advances to investments. Check the actual debit and share credit.';path=`/applications/${r.id}/allotment`;
+    fields=[{name:'quantity',label:'Shares allotted',type:'number',step:'1',min:'1'}, {name:'actual_debit',label:'Actual acquisition debit (₹)',type:'number',step:'0.01',min:'0.01'},
+      {name:'purchase_charges',label:'Additional purchase charges (₹)',type:'number',step:'0.01',min:'0',value:'0'},...dates,{name:'confirmed',label:'I have verified the bank debit and share quantity',type:'checkbox'}];
+  } else if(kind==='unblock') {
+    title='Record mandate unblock';description='This records release in the participant’s account. It does not record capital returned to the administrator.';path=`/applications/${r.id}/unblock`;fields=dates;
+  } else if(kind==='sale') {
+    title='Record a share sale';description='Average cost basis. Charges include brokerage and all actual taxes/transaction charges from your contract note.';path='/trades';
+    fields=[{name:'application_id',label:'Allotted application',options:applications.filter(a=>data.investments.some(i=>i.application_id===a.value&&i.remaining_qty>0)),value:r.application_id},
+      {name:'quantity',label:'Quantity sold',type:'number',step:'1',min:'1'},{name:'price',label:'Sale price per share (₹)',type:'number',step:'0.01',min:'0.01'},
+      {name:'charges',label:'Total sale charges (₹)',type:'number',step:'0.01',min:'0',value:'0'},...dates];
+  } else if(kind==='receipt') {
+    title='Confirm sale receipt';description=`Record the independent bank receipt of ${inr(r.net,2)}. Profit was already recognized on the trade.`;path=`/trades/${r.id}/receipt`;
+    fields=[...dates,{name:'confirmed',label:'The net proceeds have actually reached the administrator’s account',type:'checkbox'}];
+  } else if(kind==='settlement') {
+    title='Record profit settlement';description='Payable is checked against both the application and the participant. Payment cannot exceed entitlement.';path='/settlements';
+    fields=[{name:'application_id',label:'Application',options:applications,value:r.application_id},
+      {name:'amount',label:'Profit payment (₹)',type:'number',step:'0.01',min:'0.01'},...dates,{name:'confirmed',label:'I have verified the actual payment to the participant',type:'checkbox'}];
+  } else if(kind==='price') {
+    title='Update market estimate';description='A manually entered estimate, with its observation time. This never changes realized profit.';path=`/investments/${r.id}/price`;
+    fields=[{name:'price',label:'Last known market price (₹)',type:'number',step:'0.01',min:'0',value:r.market_price}, {name:'timestamp',label:'Observed at (your local time)',type:'datetime-local',value:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)}];
+  } else if(kind==='reverse') {
+    title='Reverse a journal';description='The original journal is retained. An equal and opposite entry will be posted.';path=`/journals/${r.id}/reverse`;
+    fields=[...dates,{name:'reason',label:'Reason for correction',type:'textarea',hint:'At least 10 characters. Verify the correction against evidence. Reverse dependent payments and receipts before a trade; reverse trades before an allotment.'}];
+  } else if(kind==='account') {
+    title='Create participant login';description='Read-only access to this participant’s records and statements.';path='/participant-accounts';
+    fields=[{name:'participant_id',label:'Participant',options:people,value:r.id},{name:'email',label:'Email address',type:'email'},{name:'password',label:'Initial password (12+ characters)',type:'password'}];
+  }
+  const [values,setValues]=useState<Row>(()=>Object.fromEntries(fields.map(f=>[f.name,f.value??(f.type==='checkbox'?false:f.options?.[0]?.value??'')])));
+  const [key]=useState(()=>crypto.randomUUID());
+  const [busy,setBusy]=useState(false),[error,setError]=useState('');
+  async function submit(e:React.FormEvent){
+    e.preventDefault();setError('');setBusy(true);
+    try{
+      const body:Row={...values};
+      for(const f of fields){if(f.type==='number' && ['lot_size','lots','quantity'].includes(f.name))body[f.name]=Number(body[f.name]);}
+      if(kind==='application'){
+        const bps=(v:string)=>{const parts=v.split('.');return Number(parts[0])*100+Number((parts[1]||'').padEnd(2,'0'));};
+        body.participant_bps=bps(body.participant_percent);body.owner_bps=bps(body.owner_percent);body.loss_participant_bps=bps(body.loss_percent);
+        delete body.participant_percent;delete body.owner_percent;delete body.loss_percent;
+      }
+      if(kind==='capital'){if(!body.participant_id)body.participant_id=null;if(!body.application_id)body.application_id=null;}
+      if(kind==='price')body.timestamp=new Date(body.timestamp).toISOString();
+      if(['capital','allotment','sale','settlement','receipt','reverse'].includes(kind))body.idempotency_key=key;
+      await api(path,body,method); await onDone();onClose();
+    }catch(e){setError((e as Error).message);}finally{setBusy(false);}
+  }
+  return <Dialog title={title} subtitle={description} onClose={onClose}><form onSubmit={submit} className="entry-form"><div className="form-fields">{fields.map(f=><label className={f.type==='textarea'||f.type==='checkbox'?'full':''} key={f.name}><span>{f.label}{f.required===false&&<small> Optional</small>}</span>{f.options?<select name={f.name} required={f.required!==false} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}>{f.options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:f.type==='textarea'?<textarea name={f.name} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}/>:<input name={f.name} type={f.type||'text'} required={f.required!==false} min={f.min} max={f.max} step={f.step} minLength={f.type==='password'?12:undefined} maxLength={f.type==='textarea'?5000:250} checked={f.type==='checkbox'?Boolean(values[f.name]):undefined} value={f.type==='checkbox'?undefined:values[f.name]} onChange={e=>setValues({...values,[f.name]:f.type==='checkbox'?e.target.checked:e.target.value})}/>} {f.hint&&<small className="hint">{f.hint}</small>}</label>)}</div>{error&&<div className="error" role="alert"><Info size={18}/>{error}</div>}<footer><span><ShieldCheck size={15}/> Audited on save</span><button type="button" className="button secondary" onClick={onClose}>Cancel</button><button className="button primary" disabled={busy}>{busy?<LoaderCircle className="spin" size={16}/>:null}{busy?'Saving…':'Save record'}</button></footer></form></Dialog>;
+}
