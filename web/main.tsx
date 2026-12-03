@@ -12,6 +12,7 @@ import { ActionForm, Dialog } from './forms';
 import type { Action } from './forms';
 import './styles.css';
 import './fluid.css';
+import './adaptive.css';
 import { Overview } from './Overview';
 import { Ledger } from './Ledger';
 import { GlobalSearch } from './GlobalSearch';

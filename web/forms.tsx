@@ -9,7 +9,7 @@ const option=(value:string,label?:string)=>({value,label:label||value});
 
 export function Dialog({title,subtitle,onClose,children,wide=false}:{title:string;subtitle?:string;onClose:()=>void;children:React.ReactNode;wide?:boolean}) {
   const ref=useRef<HTMLDialogElement>(null);
-  useEffect(()=>{const el=ref.current;el?.showModal();return()=>el?.close();},[]);
+  useEffect(()=>{const el=ref.current;el?.showModal();const viewport=window.visualViewport;const fit=()=>{el?.style.setProperty('--dialog-viewport-height',`${viewport?.height??window.innerHeight}px`);el?.style.setProperty('--dialog-viewport-top',`${viewport?.offsetTop??0}px`);};fit();viewport?.addEventListener('resize',fit);viewport?.addEventListener('scroll',fit);window.addEventListener('resize',fit);return()=>{viewport?.removeEventListener('resize',fit);viewport?.removeEventListener('scroll',fit);window.removeEventListener('resize',fit);el?.close();};},[]);
   return <dialog ref={ref} className={wide?'dialog wide':'dialog'} onCancel={onClose} onClick={e=>{if(e.target===e.currentTarget)onClose();}}><header><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div><button className="icon-button" onClick={onClose} aria-label="Close dialog"><X size={20}/></button></header>{children}</dialog>;
 }
 

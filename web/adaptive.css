@@ -1,0 +1,29 @@
+/* Dialogs follow the visible viewport when a mobile keyboard opens. */
+.dialog {
+  inset: auto;
+  top: calc(var(--dialog-viewport-top, 0px) + var(--dialog-viewport-height, 100dvh) / 2);
+  left: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  max-height: calc(var(--dialog-viewport-height, 100dvh) * .94);
+  overscroll-behavior: contain;
+}
+.dialog > header > div, .form-fields > label, .report-filters > label { min-width: 0; }
+.dialog input, .dialog select, .dialog textarea { min-width: 0; }
+.detail-list dd, .record-list strong, .settings-content a { overflow-wrap: anywhere; }
+@media (max-width: 720px), (pointer: coarse) {
+  .topbar .icon-button, .dialog .icon-button { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }
+  .topbar .workspace-search { min-width: 0; }
+  .dialog input:not([type=checkbox]), .dialog select, .dialog textarea,
+  .login-side input, .search-field input { font-size: max(1rem, 16px); }
+  .filter-button, .ledger-view-switch > button { min-width: 44px; min-height: 44px; }
+  .ledger-toolbar { flex-wrap: wrap; }
+  .dialog .button { min-height: 44px; }
+  .dialog > header { gap: 12px; padding: 16px; }
+  .entry-form > footer { padding: 12px 16px; flex-wrap: wrap; }
+}
+@media (max-height: 450px) {
+  .dialog > header { padding-top: 12px; padding-bottom: 12px; }
+  .dialog > header p { max-height: 3.2em; overflow-y: auto; }
+  .entry-form > footer { padding-top: 10px; padding-bottom: 10px; }
+}
