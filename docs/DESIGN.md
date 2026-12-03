@@ -37,8 +37,8 @@ summaries; they are not debit/credit cards or bank/payment integrations.
 
 - A lime capital summary and compact metric tiles keep current cash, advances,
   invested cost, realized P&L, blocks and payable near the top of Home.
-- The grid adapts to tablet width; navigation stays native with five bottom
-  destinations. Existing entry, receipt upload, biometric and offline flows are
+- The grid adapts to tablet width; navigation uses five bottom destinations on narrow windows and a side rail
+  on tablets and short landscape windows. Existing entry, receipt upload, biometric and offline flows are
   retained.
 - Application status rows and allocation balances drill into their source views.
   Monthly realized-return bars can be tapped to inspect a particular month. The
@@ -71,10 +71,11 @@ agreements, journals or API money calculations changed in this design update.
 
 ## Validation
 
-The web production build, six exact-paise presentation tests and nine browser
-tests cover source navigation, responsive overflow, entry/reversal, exports,
+The web production build, six exact-paise presentation tests and 13 browser
+checks cover source navigation, responsive overflow, entry/reversal, exports,
 live refresh, ledger filters, debit/credit expansion, account drill-down,
-widget preferences and workspace search. Android debug assembly and eight JVM
-tests cover currency formatting and the matching exact-decimal ledger model.
-Physical-device UI, biometric hardware and large-font/rotation checks still need
-an Android device or emulator; compile/JVM tests are not a device-UI claim.
+widget preferences, workspace search and keyboard-constrained dialog actions.
+Android debug assembly, eight calculation/formatting tests and six local Compose
+UI tests cover the native presentation and interactions. See
+[ADAPTIVE_UI.md](ADAPTIVE_UI.md) for sizes, state restoration checks and the
+remaining physical-device acceptance scope.

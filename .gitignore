@@ -20,6 +20,7 @@ __pycache__/
 *.backup
 storage/
 android/.gradle/
+android/.kotlin/
 android/local.properties
 android/**/build/
 artifacts/

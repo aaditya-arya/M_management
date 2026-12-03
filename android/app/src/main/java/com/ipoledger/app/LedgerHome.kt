@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -68,27 +69,22 @@ fun LedgerHome(model: LedgerModel, onNavigate: (String, String) -> Unit, onStatu
                             Text(if (model.isAdmin) "Total capital contributed" else "Realized profit entitlement", fontSize = 12.sp, modifier = Modifier.weight(1f))
                             Icon(Icons.Default.AccountBalanceWallet, null, Modifier.size(19.dp))
                         }
-                        Text(currency(k.s(if (model.isAdmin) "capital" else "entitlement")), fontSize = 31.sp, fontWeight = FontWeight.SemiBold,
-                            letterSpacing = (-1).sp, modifier = Modifier.padding(top = 12.dp, bottom = 19.dp))
+                        AutoFitMoney(k.s(if (model.isAdmin) "capital" else "entitlement"), LedgerInk,
+                            Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 19.dp), maximum = 31f)
                         HorizontalDivider(color = LedgerInk.copy(alpha = .12f))
-                        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                            HeroPosition(if (model.isAdmin) "Available cash" else "Profit payable", k.s(if (model.isAdmin) "cash" else "payable"), Modifier.weight(1f)) { if (model.isAdmin) onAccount("bank") else onNavigate("More", "Settlements") }
-                            HeroPosition(if (model.isAdmin) "With participants" else "Outstanding advance", k.s("advances"), Modifier.weight(1f)) { onAccount("advances") }
-                        }
+                        AdaptiveAmounts(Modifier.padding(top = 14.dp),
+                            first = { HeroPosition(if (model.isAdmin) "Available cash" else "Profit payable", k.s(if (model.isAdmin) "cash" else "payable"), it) { if (model.isAdmin) onAccount("bank") else onNavigate("More", "Settlements") } },
+                            second = { HeroPosition(if (model.isAdmin) "With participants" else "Outstanding advance", k.s("advances"), it) { onAccount("advances") } })
                     }
                 }
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GlanceMetric("Capital invested", k.s("invested"), "Remaining cost of shares", Icons.Default.InsertChartOutlined, Modifier.weight(1f)) { onAccount("investments") }
-                    GlanceMetric("Realized net P&L", k.s("realized"), "After actual charges", Icons.AutoMirrored.Filled.TrendingUp, Modifier.weight(1f), positive = true) { onNavigate("More", "Reports") }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GlanceMetric("Reported blocked", k.s("blocked"), "Part of advances", Icons.Default.LockClock, Modifier.weight(1f)) { onNavigate("Applications", "") }
-                    GlanceMetric("Profit still payable", k.s("payable"), "After verified payments", Icons.Default.Handshake, Modifier.weight(1f)) { onNavigate("More", "Settlements") }
-                }
+                AdaptiveAmounts(first = { GlanceMetric("Capital invested", k.s("invested"), "Remaining cost of shares", Icons.Default.InsertChartOutlined, it) { onAccount("investments") } },
+                    second = { GlanceMetric("Realized net P&L", k.s("realized"), "After actual charges", Icons.AutoMirrored.Filled.TrendingUp, it, positive = true) { onNavigate("More", "Reports") } })
+                AdaptiveAmounts(first = { GlanceMetric("Reported blocked", k.s("blocked"), "Part of advances", Icons.Default.LockClock, it) { onNavigate("Applications", "") } },
+                    second = { GlanceMetric("Profit still payable", k.s("payable"), "After verified payments", Icons.Default.Handshake, it) { onNavigate("More", "Settlements") } })
             }
         }
         if (model.isAdmin) item(span = { GridItemSpan(maxLineSpan) }) {
@@ -223,7 +219,7 @@ fun LedgerHome(model: LedgerModel, onNavigate: (String, String) -> Unit, onStatu
 
 @Composable
 fun HeroPosition(label:String,value:String,modifier:Modifier=Modifier,onClick:()->Unit) {
-    Column(modifier.clickable(onClick=onClick)) {Text(label,fontSize=11.sp,color=LedgerInk.copy(alpha=.75f));Text(currency(value),fontSize=18.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.padding(top=6.dp))}
+    Column(modifier.clickable(onClick=onClick)) {Text(label,fontSize=11.sp,color=LedgerInk.copy(alpha=.75f));AutoFitMoney(value,LedgerInk,Modifier.fillMaxWidth().padding(top=6.dp),maximum=18f)}
 }
 @Composable
 fun GlanceMetric(label:String,value:String,note:String,icon:ImageVector,modifier:Modifier=Modifier,positive:Boolean=false,onClick:()->Unit) {
@@ -236,11 +232,16 @@ fun GlanceMetric(label:String,value:String,note:String,icon:ImageVector,modifier
     }
 }
 @Composable
-fun AutoFitMoney(value: String, color: Color, modifier: Modifier = Modifier) {
-    var size by remember(value) { mutableFloatStateOf(20f) }
-    Text(currency(value), fontSize = size.sp, fontWeight = FontWeight.SemiBold, color = color, modifier = modifier,
-        maxLines = 1, softWrap = false, onTextLayout = { if (it.didOverflowWidth && size > 13f) size = (size - .5f).coerceAtLeast(13f) })
+fun AutoFitMoney(value: String, color: Color, modifier: Modifier = Modifier, maximum: Float = 20f) {
+    val fontScale = LocalDensity.current.fontScale
+    BoxWithConstraints(modifier) {
+        var size by remember(value, maxWidth, fontScale, maximum) { mutableFloatStateOf(maximum) }
+        Text(currency(value), fontSize = size.sp, fontWeight = FontWeight.SemiBold, color = color,
+            // Very long amounts may wrap rather than hide digits at the minimum size.
+            softWrap = size <= 13f, onTextLayout = { if (it.didOverflowWidth && size > 13f) size = (size - .5f).coerceAtLeast(13f) })
+    }
 }
+
 @Composable
 fun HomeWidgetHeading(title:String,subtitle:String,onOpen:()->Unit) {
     Row(Modifier.fillMaxWidth().padding(18.dp,17.dp,12.dp,0.dp),verticalAlignment=Alignment.CenterVertically){

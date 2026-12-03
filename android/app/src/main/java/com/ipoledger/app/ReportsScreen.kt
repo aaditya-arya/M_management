@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -12,11 +13,11 @@ import java.net.URLEncoder
 
 @Composable
 fun ReportScreen(model: LedgerModel, save: (String, String) -> Unit) {
-    var kind by remember { mutableStateOf("capital") }
-    var participant by remember { mutableStateOf("") }
-    var ipo by remember { mutableStateOf("") }
-    var from by remember { mutableStateOf("") }
-    var to by remember { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf("capital") }
+    var participant by rememberSaveable { mutableStateOf("") }
+    var ipo by rememberSaveable { mutableStateOf("") }
+    var from by rememberSaveable { mutableStateOf("") }
+    var to by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Statements from posted journal records. Downloads respect your access permissions and are audited.", fontSize = 13.sp)
         ReportChoice("Report", kind, listOf("capital" to "Capital", "ipo" to "IPO performance", "participant" to "Participant statement", "profit" to "Profit & loss", "settlement" to "Settlements", "ledger" to "Complete ledger")) { kind = it }
@@ -37,7 +38,7 @@ fun ReportScreen(model: LedgerModel, save: (String, String) -> Unit) {
 
 @Composable
 fun ReportChoice(label:String, value:String, choices:List<Pair<String,String>>, choose:(String)->Unit) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick={open=true}, modifier=Modifier.fillMaxWidth()) { Text("$label: ${choices.find{it.first==value}?.second?:"All"}") }
         DropdownMenu(open,{open=false}) { choices.forEach { (key,title) -> DropdownMenuItem(text={Text(title)},onClick={choose(key);open=false}) } }

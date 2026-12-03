@@ -108,10 +108,9 @@ fun NativeLedger(data: JSONObject, compact: Boolean = false, initialAccount: Str
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer))
             }
         }
-        Row(Modifier.fillMaxWidth().padding(18.dp, 0.dp, 18.dp, 15.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MiniLedgerStat("Posted cash in", currency(totals.inflow.toPlainString()), Modifier.weight(1f), true)
-            MiniLedgerStat("Posted cash out", currency(totals.outflow.toPlainString()), Modifier.weight(1f))
-        }
+        AdaptiveAmounts(Modifier.padding(18.dp, 0.dp, 18.dp, 15.dp),
+            first = { MiniLedgerStat("Posted cash in", currency(totals.inflow.toPlainString()), it, true) },
+            second = { MiniLedgerStat("Posted cash out", currency(totals.outflow.toPlainString()), it) })
         if (!compact) Row(Modifier.fillMaxWidth().padding(18.dp, 0.dp, 18.dp, 15.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MiniLedgerStat("Net cash in view", currency(totals.net.toPlainString()), Modifier.weight(1f))
             Column(Modifier.weight(1f)) {
@@ -146,7 +145,7 @@ fun NativeLedger(data: JSONObject, compact: Boolean = false, initialAccount: Str
                         Text(record.participantName + if (record.ipoName.isNotBlank()) " · ${record.ipoName}" else "", fontSize = 11.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                         Text(shortLedgerDate(record.date) + if (record.reversed) " · Reversed" else "", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
                     }
-                    Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 126.dp)) {
+                    Column(horizontalAlignment = Alignment.End, modifier = Modifier.fillMaxWidth(.4f)) {
                         Text(currency(record.value.toPlainString()), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         Text(if (record.cash.signum() == 0) "No cash movement" else "${if (record.cash.signum() > 0) "+" else ""}${currency(record.cash.toPlainString())} cash",
                             fontSize = 10.sp, lineHeight = 15.sp, textAlign = TextAlign.End, color = if (record.cash.signum() > 0) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 5.dp))

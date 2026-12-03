@@ -88,3 +88,7 @@ The native Android Home and Transactions screens use the same visual priorities:
 lime capital summary, compact balances, application/participant context, period
 returns, and an expandable ledger with matching filters. See the
 [shared design and interaction guide](docs/DESIGN.md) for both clients.
+
+The website is responsive and the Android app uses adaptive navigation,
+large-text layouts, keyboard insets and saved form state. See the
+[screen-size checks and device acceptance scope](docs/ADAPTIVE_UI.md).
