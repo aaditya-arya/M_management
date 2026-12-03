@@ -39,6 +39,8 @@ class AdaptiveUiTest {
         compose.onNodeWithText("Get Started").assertIsDisplayed()
         screenshot("android-welcome-screen")
         compose.onNodeWithText("Get Started").performClick()
+        compose.onNodeWithText("Shared API URL").assertDoesNotExist()
+        org.junit.Assert.assertEquals("https://m-management-rbox.vercel.app", model.baseUrl)
         compose.onNodeWithText("Email", useUnmergedTree = false).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Sign in securely").performScrollTo().assertIsDisplayed()
         screenshot("android-small-phone-login")

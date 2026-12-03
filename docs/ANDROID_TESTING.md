@@ -35,3 +35,10 @@ outline borders. The separate verification checkbox is removed. Payment, receipt
 allotment and settlement forms instead show their confirmation meaning next to
 **Confirm and save**; that deliberate action supplies the API confirmation flag.
 Other forms continue to use **Save record**. Server validation is unchanged.
+
+Android 0.3.1 defaults to the deployed HTTPS workspace at
+`https://m-management-rbox.vercel.app`. Ordinary sign-in shows email/password;
+server configuration is under Connection settings. An existing saved workspace
+is preserved to keep its tokens bound to the original server. The live server
+address is public configuration; credentials remain private and are entered by
+the user.

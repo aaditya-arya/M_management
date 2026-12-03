@@ -2,7 +2,11 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id(
 android {
     namespace = "com.ipoledger.app"
     compileSdk = 36
-    defaultConfig { applicationId = "com.ipoledger.app"; minSdk = 28; targetSdk = 36; versionCode = 4; versionName = "0.3.0"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+    defaultConfig {
+        applicationId = "com.ipoledger.app"; minSdk = 28; targetSdk = 36; versionCode = 5; versionName = "0.3.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "DEFAULT_API_BASE_URL", "\"https://m-management-rbox.vercel.app\"")
+    }
     buildTypes { release { isMinifyEnabled = false; isDebuggable = false } }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

@@ -63,7 +63,8 @@ class SecureVault(context: Context) {
 class LedgerModel(application: Application) : AndroidViewModel(application) {
     private val vault = SecureVault(application)
     private var stored = vault.read()
-    var baseUrl by mutableStateOf(stored.optString("base_url", ""))
+    val hasSavedWorkspace = stored.optString("base_url", "").isNotBlank()
+    var baseUrl by mutableStateOf(stored.optString("base_url", "").ifBlank { BuildConfig.DEFAULT_API_BASE_URL })
     private var access = stored.optString("access_token", "")
     private var refreshToken = stored.optString("refresh_token", "")
     var data by mutableStateOf(stored.optJSONObject("snapshot"))

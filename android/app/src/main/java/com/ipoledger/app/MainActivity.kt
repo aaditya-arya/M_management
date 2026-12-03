@@ -870,7 +870,8 @@ fun InfoCard(
 
 @Composable
 fun LoginScreen(model: LedgerModel) {
-    var showForm by rememberSaveable { mutableStateOf(model.baseUrl.isNotBlank()) }
+    var showForm by rememberSaveable { mutableStateOf(model.hasSavedWorkspace) }
+    var showConnectionSettings by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
@@ -1023,21 +1024,28 @@ fun LoginScreen(model: LedgerModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
                     )
-                    GlassTextField(
-                        model.baseUrl,
-                        { model.baseUrl = it },
-                        label = { Text("Shared API URL") },
-                        placeholder = { Text("https://your-workspace.onrender.com") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
-                    )
-                    Text(
-                        "Paste the workspace address shown on the website.",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 6.dp, bottom = 14.dp)
-                    )
+                    TextButton(onClick = { showConnectionSettings = !showConnectionSettings }) {
+                        Text(if (showConnectionSettings) "Hide connection settings" else "Connection settings")
+                    }
+                    AnimatedVisibility(showConnectionSettings) {
+                        Column {
+                            GlassTextField(
+                                model.baseUrl,
+                                { model.baseUrl = it },
+                                label = { Text("Shared API URL") },
+                                placeholder = { Text("https://your-workspace.onrender.com") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                            )
+                            Text(
+                                "Paste the workspace address shown on the website.",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 6.dp, bottom = 14.dp)
+                            )
+                        }
+                    }
                     GlassTextField(
                         email,
                         { email = it },
