@@ -25,4 +25,5 @@ android/local.properties
 android/**/build/
 artifacts/
 playwright-report/
+.vercel/
 test-results/

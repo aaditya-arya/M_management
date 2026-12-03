@@ -1,0 +1,95 @@
+# Publish IPO Ledger on Vercel + Neon
+
+One Vercel project serves the website and FastAPI API at the same HTTPS origin.
+Neon stores the database and private evidence. Android uses that same origin;
+no Render service is needed for this deployment path.
+
+## 1. Create a new Neon database
+
+Open https://console.neon.tech and create an empty Free project. Choose a region
+near the Vercel function's region. Click **Connect**, disable connection pooling,
+and copy the direct `postgresql://` connection string, including SSL parameters.
+Keep it private. Do not put it into Git, the Android app, or a `VITE_` variable.
+
+## 2. Import the GitHub repository into Vercel
+
+Open https://vercel.com/new, choose **Import Git Repository**, and select
+`aaditya-arya/M_management`, branch `main`. Keep the root directory at the
+repository root. Use the **FastAPI** framework preset; do not configure this as
+a static-only Vite project. The root `vercel.json` supplies the build command,
+Python function duration and file exclusions. Python dependencies are discovered
+through the root `requirements.txt`; `.python-version` selects Python 3.14.
+
+Add these environment variables to **Production** before clicking Deploy:
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | Private direct Neon connection string |
+| `ADMIN_EMAIL` | Your desired IPO Ledger sign-in email |
+| `ADMIN_NAME` | Your name |
+| `ADMIN_PASSWORD` | Your unique password, at least 12 characters |
+| `DEMO_MODE` | `false` |
+| `COOKIE_SECURE` | `true` |
+| `EVIDENCE_STORAGE` | `database` |
+
+Do not enable Preview deployments against the live database. A preview needs
+its own isolated database and credentials. With no database configuration it
+fails rather than creating demo data on temporary storage.
+
+## 3. Deploy and verify
+
+Click **Deploy**. The build installs frontend dependencies, compiles the website,
+then runs database migrations and initial account creation. An advisory lock
+serializes concurrent PostgreSQL preparation. Runtime cold starts check the
+prepared schema and do not run migrations or seed records.
+
+After deployment:
+
+1. Open the public `https://...vercel.app` production URL and sign in.
+2. If Vercel Deployment Protection requires a Vercel login, configure the
+   production deployment's audience for public network access so Android can
+   reach the API. IPO Ledger's own authentication still protects the records.
+3. Set `APP_ORIGIN` to the final HTTPS origin and redeploy, especially when using
+   a custom domain. Do not append `/api/v1`.
+4. Verify `/api/v1/health` reports `status: ok` and `demo: false`.
+5. Verify `/android-release.json`, website sign-in and the APK download.
+6. Run the live-sync checker from the checkout:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/verify-live.py https://your-project.vercel.app
+```
+
+It prompts for credentials privately, compares cookie/bearer sessions, and
+checks authenticated changes on both streams without posting financial entries.
+
+## 4. Configure Android
+
+The current APK can connect by entering this same public origin as Shared API
+URL and signing in with the IPO Ledger account. Once the production URL is
+confirmed, build the Android app with that fixed address and hide the server
+field from ordinary sign-in. That last step requires the real deployment URL;
+the repository does not invent or embed a placeholder production server.
+
+## Vercel-specific behavior
+
+- Event streams end cleanly after four minutes, within the configured five-minute
+  function duration. Both existing clients reconnect and reload the snapshot.
+- Evidence uploads are capped at **4 MiB** to leave room for multipart overhead
+  under the default 4.5 MB request limit. An older client may still display a
+  10 MB upload hint; keep uploads below 4 MiB on this host. Large direct uploads
+  need a private object-storage flow or a different hosting plan.
+- Reports and database evidence downloads use streaming responses, including
+  older evidence that exceeds the normal buffered-response limit.
+- Financial records and evidence persist in PostgreSQL. Local function storage
+  is temporary. In-memory sign-in rate limits are per instance; broader public
+  use needs a shared limiter or platform firewall rules.
+- No free provider guarantees perpetual availability or unlimited usage. Monitor
+  database/function quotas and maintain database backups.
+
+The configuration has local checks. A successful Vercel build, database access,
+CDN routing, public authentication and device synchronization must still be
+verified on the actual deployment.
+
+References: [Vercel FastAPI](https://vercel.com/docs/frameworks/backend/fastapi),
+[Python runtime](https://vercel.com/docs/functions/runtimes/python),
+[Function limits](https://vercel.com/docs/functions/limitations).

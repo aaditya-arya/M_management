@@ -8,6 +8,8 @@ Use the [Render + Neon setup guide](docs/FREE_TESTING_SETUP.md) for the private
 database and initial administrator settings. Both clients connect to the same
 HTTPS workspace and receive live change events.
 
+For Vercel hosting, follow the [Vercel + Neon deployment steps](docs/VERCEL_SETUP.md).
+
 ## Run the local demo
 
 Requirements: Node 22+, Python 3.14 (the tested environment), Java 17 for Android. From this directory in PowerShell:

@@ -429,3 +429,41 @@ def test_commit_finishes_before_success_response_is_sent(env):
     with env['factory']() as db:
         assert db.scalar(select(Participant).where(Participant.id == response.json()['id'])).name == 'Commit ordering check'
     client.close()
+
+
+def test_vercel_evidence_cap_and_streamed_downloads(env, monkeypatch):
+    monkeypatch.setenv('VERCEL', '1')
+    monkeypatch.setattr(main, 'EVIDENCE_STORAGE', 'database')
+    monkeypatch.setattr(main, 'EVIDENCE_MAX_BYTES', 4 * 1024 * 1024)
+    app = env['app']()
+    client = env['client']
+    too_large = client.post(f"/api/v1/applications/{app['id']}/attachments",
+                           files={'file':('large.pdf', b'%PDF-' + b'x' * (4 * 1024 * 1024), 'application/pdf')})
+    assert too_large.status_code == 422 and '4 MB' in too_large.json()['detail']
+    good = client.post(f"/api/v1/applications/{app['id']}/attachments",
+                       files={'file':('small.pdf', b'%PDF-1.7\nstreamed', 'application/pdf')})
+    assert good.status_code == 201
+    download = client.get('/api/v1/attachments/' + good.json()['id'])
+    assert download.status_code == 200 and download.content == b'%PDF-1.7\nstreamed'
+    assert 'content-length' not in download.headers
+    report = client.get('/api/v1/reports/ledger.pdf')
+    assert report.status_code == 200 and report.content.startswith(b'%PDF')
+    assert 'content-length' not in report.headers
+
+
+def test_vercel_live_stream_finishes_before_function_deadline(env, monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+    monkeypatch.setenv('VERCEL', '1')
+    monkeypatch.setattr(main, 'SessionLocal', env['factory'])
+    clock = iter([0, 241])
+    monkeypatch.setattr(main, 'time', SimpleNamespace(monotonic=lambda:next(clock)))
+    class Request:
+        headers = {}
+        cookies = {'ipo_session':env['client'].cookies.get('ipo_session')}
+        async def is_disconnected(self):
+            return False
+    response = main.events(Request())
+    async def consume():
+        return [chunk async for chunk in response.body_iterator]
+    assert asyncio.run(consume()) == []

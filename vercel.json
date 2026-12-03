@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "buildCommand": "npm ci && npm run build && python -m backend.app.prepare",
+  "functions": {
+    "app.py": {
+      "maxDuration": 300,
+      "excludeFiles": "{android/**,artifacts/**,tests/**,backend/tests/**,.venv/**,node_modules/**,storage/**,**/*.db,**/*.db-*,.git/**}"
+    }
+  }
+}

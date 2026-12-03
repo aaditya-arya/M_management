@@ -12,6 +12,7 @@ from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, Up
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.openapi.docs import get_swagger_ui_html
 from sqlalchemy import select, delete, func, or_
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -29,6 +30,7 @@ STORAGE = Path(os.getenv('STORAGE_PATH', './storage')).resolve()
 ORIGIN = os.getenv('APP_ORIGIN') or os.getenv('RENDER_EXTERNAL_URL') or 'http://127.0.0.1:5180'
 EVIDENCE_STORAGE = os.getenv('EVIDENCE_STORAGE', 'filesystem')
 attempts = defaultdict(deque)
+EVIDENCE_MAX_BYTES = (4 if os.getenv('VERCEL') else 10) * 1024 * 1024
 
 
 @asynccontextmanager
@@ -37,11 +39,19 @@ async def lifespan(app):
         raise RuntimeError('Configure an external PostgreSQL DATABASE_URL before deploying on Render')
     if EVIDENCE_STORAGE not in ('database', 'filesystem'):
         raise RuntimeError('EVIDENCE_STORAGE must be database or filesystem')
-    from .migrate import migrate
-    migrate()
-    initialize()
-    from .seed import bootstrap
-    bootstrap(DEMO)
+    if os.getenv('VERCEL'):
+        # Builds run prepare.py once. Cold starts must never race schema changes.
+        with SessionLocal() as db:
+            if db.scalar(text('SELECT version_num FROM alembic_version')) != '0004':
+                raise RuntimeError('Run the deployment build to prepare the database before serving requests')
+        if DEMO or not SECURE or EVIDENCE_STORAGE != 'database':
+            raise RuntimeError('Vercel requires DEMO_MODE=false, COOKIE_SECURE=true and EVIDENCE_STORAGE=database')
+    else:
+        from .migrate import migrate
+        migrate()
+        initialize()
+        from .seed import bootstrap
+        bootstrap(DEMO)
     STORAGE.mkdir(exist_ok=True, parents=True)
     yield
 
@@ -117,7 +127,7 @@ def set_cookies(response, access, refresh):
 
 @app.get('/api/v1/health')
 def health():
-    return {'status': 'ok', 'demo': DEMO, 'currency': 'INR', 'money_scale': 2}
+    return {'status': 'ok', 'demo': DEMO, 'currency': 'INR', 'money_scale': 2, 'evidence_max_bytes': EVIDENCE_MAX_BYTES}
 
 
 @app.post('/api/v1/auth/login')
@@ -191,7 +201,10 @@ def events(request: Request):
             raise HTTPException(401, 'Session expired')
     async def stream():
         previous = None
+        deadline = time.monotonic() + 240 if os.getenv('VERCEL') else float('inf')
         while not await request.is_disconnected():
+            if time.monotonic() >= deadline:
+                return  # Clients reconnect before Vercel's function deadline.
             with SessionLocal() as db:
                 session = db.scalar(select(SessionToken).where(SessionToken.token_hash == hashed, SessionToken.expires_at > now()))
                 if not session:
@@ -399,9 +412,9 @@ def reconcile_application(app_id: str, user=Depends(admin), db: Session = Depend
 @app.post('/api/v1/applications/{app_id}/attachments', status_code=201)
 async def upload_attachment(app_id: str, file: UploadFile = File(...), user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     ledger.get(db, Application, app_id)
-    content = await file.read(10 * 1024 * 1024 + 1)
-    if len(content) > 10 * 1024 * 1024:
-        ledger.fail('Evidence files must be 10 MB or smaller')
+    content = await file.read(EVIDENCE_MAX_BYTES + 1)
+    if len(content) > EVIDENCE_MAX_BYTES:
+        ledger.fail(f'Evidence files must be {EVIDENCE_MAX_BYTES // (1024 * 1024)} MB or smaller')
     valid = ((file.content_type == 'application/pdf' and content.startswith(b'%PDF-')) or
              (file.content_type == 'image/png' and content.startswith(b'\x89PNG\r\n\x1a\n')) or
              (file.content_type == 'image/jpeg' and content.startswith(b'\xff\xd8\xff')))
@@ -443,6 +456,9 @@ def download_attachment(attachment_id: str, user=Depends(current_user), db: Sess
     stored = db.get(AttachmentContent, attachment.id)
     if stored:
         from urllib.parse import quote
+        if os.getenv('VERCEL'):
+            return StreamingResponse(iter([stored.content]), media_type=attachment.content_type,
+                                     headers={'Content-Disposition': "attachment; filename*=UTF-8''" + quote(attachment.name, safe='')})
         return Response(stored.content, media_type=attachment.content_type,
                         headers={'Content-Disposition': "attachment; filename*=UTF-8''" + quote(attachment.name, safe='')})
     target = STORAGE / attachment.storage_key
@@ -457,6 +473,9 @@ def export(kind: str, fmt: str, start: date | None = None, end: date | None = No
            user=Depends(current_user), db: Session = Depends(db_session, scope='function')):
     content, media = report(db, user, kind, fmt, start, end, participant_id, ipo_id, DEMO)
     ledger.audit(db, user, 'Report exported', user.id, {'kind': kind, 'format': fmt, 'participant_id': participant_id, 'ipo_id': ipo_id, 'start': start, 'end': end})
+    if os.getenv('VERCEL'):
+        return StreamingResponse((content[index:index+65536] for index in range(0, len(content), 65536)),
+                                 media_type=media, headers={'Content-Disposition': f'attachment; filename="ipo-ledger-{kind}.{fmt}"'})
     return Response(content, media_type=media, headers={'Content-Disposition': f'attachment; filename="ipo-ledger-{kind}{"-demo" if DEMO else ""}.{fmt}"'})
 
 
