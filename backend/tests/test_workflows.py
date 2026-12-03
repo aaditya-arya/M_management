@@ -402,3 +402,30 @@ def test_database_evidence_and_metadata_roll_back_together(env, monkeypatch):
     with env['factory']() as db:
         assert db.scalar(select(func.count()).select_from(Attachment)) == 0
         assert db.scalar(select(func.count()).select_from(AttachmentContent)) == 0
+
+
+def test_commit_finishes_before_success_response_is_sent(env):
+    events = []
+    def transaction():
+        with env['factory']() as db:
+            with db.begin():
+                yield db
+            events.append('committed')
+    main.app.dependency_overrides[main.db_session] = transaction
+    class ObserveResponse:
+        async def __call__(self, scope, receive, send):
+            async def observe(message):
+                if message['type'] == 'http.response.start':
+                    events.append('response')
+                    assert 'committed' in events, 'Success must wait for the transaction commit'
+                await send(message)
+            await main.app(scope, receive, observe)
+    client = TestClient(ObserveResponse(), raise_server_exceptions=False)
+    client.cookies.update(env['client'].cookies)
+    client.headers['X-Requested-With'] = 'IPO-Ledger'
+    response = client.post('/api/v1/people', json={'name':'Commit ordering check'})
+    assert response.status_code == 201, response.text
+    assert events == ['committed', 'response']
+    with env['factory']() as db:
+        assert db.scalar(select(Participant).where(Participant.id == response.json()['id'])).name == 'Commit ordering check'
+    client.close()

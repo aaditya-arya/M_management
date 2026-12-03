@@ -88,7 +88,7 @@ def db_session():
             raise HTTPException(409, 'Duplicate reference or conflicting record. Refresh and check the original transaction.')
 
 
-def current_user(request: Request, db: Session = Depends(db_session)):
+def current_user(request: Request, db: Session = Depends(db_session, scope='function')):
     auth = request.headers.get('authorization', '')
     raw = auth[7:] if auth.startswith('Bearer ') else request.cookies.get('ipo_session', '')
     session = db.scalar(select(SessionToken).where(SessionToken.token_hash == token_hash(raw), SessionToken.expires_at > now()))
@@ -121,7 +121,7 @@ def health():
 
 
 @app.post('/api/v1/auth/login')
-def login(data: S.Login, request: Request, response: Response, db: Session = Depends(db_session)):
+def login(data: S.Login, request: Request, response: Response, db: Session = Depends(db_session, scope='function')):
     ip = request.client.host if request.client else 'unknown'
     bucket = attempts[ip]
     clock = time.monotonic()
@@ -146,7 +146,7 @@ def login(data: S.Login, request: Request, response: Response, db: Session = Dep
 
 
 @app.post('/api/v1/auth/refresh')
-def refresh(request: Request, response: Response, db: Session = Depends(db_session)):
+def refresh(request: Request, response: Response, db: Session = Depends(db_session, scope='function')):
     raw = request.headers.get('x-refresh-token') or request.cookies.get('ipo_refresh', '')
     # A write lock makes a refresh token single-use, including simultaneous requests.
     from sqlalchemy import update
@@ -166,7 +166,7 @@ def refresh(request: Request, response: Response, db: Session = Depends(db_sessi
 
 
 @app.post('/api/v1/auth/logout')
-def logout(request: Request, response: Response, user=Depends(current_user), db: Session = Depends(db_session)):
+def logout(request: Request, response: Response, user=Depends(current_user), db: Session = Depends(db_session, scope='function')):
     auth = request.headers.get('authorization', '')
     raw = auth[7:] if auth.startswith('Bearer ') else request.cookies.get('ipo_session', '')
     db.execute(delete(SessionToken).where(SessionToken.token_hash == token_hash(raw)))
@@ -176,7 +176,7 @@ def logout(request: Request, response: Response, user=Depends(current_user), db:
 
 
 @app.get('/api/v1/snapshot')
-def read_snapshot(user=Depends(current_user), db: Session = Depends(db_session)):
+def read_snapshot(user=Depends(current_user), db: Session = Depends(db_session, scope='function')):
     return snapshot(db, user, DEMO)
 
 
@@ -215,7 +215,7 @@ def events(request: Request):
 
 
 @app.get('/api/v1/people/{person_id}')
-def person_detail(person_id: str, user=Depends(current_user), db: Session = Depends(db_session)):
+def person_detail(person_id: str, user=Depends(current_user), db: Session = Depends(db_session, scope='function')):
     if user.role == 'participant' and person_id != user.participant_id:
         raise HTTPException(404, 'Participant not found')
     ledger.get(db, Participant, person_id)
@@ -226,7 +226,7 @@ def person_detail(person_id: str, user=Depends(current_user), db: Session = Depe
 
 
 @app.post('/api/v1/people', status_code=201)
-def add_person(data: S.PersonInput, user=Depends(admin), db: Session = Depends(db_session)):
+def add_person(data: S.PersonInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     count = len(list(db.scalars(select(Participant))))
     if count >= 9:
         ledger.fail('This personal workspace supports up to nine participants')
@@ -239,7 +239,7 @@ def add_person(data: S.PersonInput, user=Depends(admin), db: Session = Depends(d
 
 
 @app.patch('/api/v1/people/{person_id}')
-def edit_person(person_id: str, data: S.PersonInput, user=Depends(admin), db: Session = Depends(db_session)):
+def edit_person(person_id: str, data: S.PersonInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     p = ledger.get(db, Participant, person_id, True)
     before = serialize(p)
     for k, v in data.model_dump().items():
@@ -249,7 +249,7 @@ def edit_person(person_id: str, data: S.PersonInput, user=Depends(admin), db: Se
 
 
 @app.post('/api/v1/participant-accounts', status_code=201)
-def add_account(data: S.AccountInput, user=Depends(admin), db: Session = Depends(db_session)):
+def add_account(data: S.AccountInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     p = ledger.get(db, Participant, data.participant_id)
     if '@' not in data.email:
         ledger.fail('Enter a valid email address')
@@ -262,7 +262,7 @@ def add_account(data: S.AccountInput, user=Depends(admin), db: Session = Depends
 
 
 @app.post('/api/v1/ipos', status_code=201)
-def add_ipo(data: S.IPOInput, user=Depends(admin), db: Session = Depends(db_session)):
+def add_ipo(data: S.IPOInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     values = data.model_dump(exclude={'price', 'price_low'})
     ipo = IPO(**values, price_paise=ledger.paise(data.price, True), price_low_paise=ledger.paise(data.price_low, True))
     db.add(ipo)
@@ -272,7 +272,7 @@ def add_ipo(data: S.IPOInput, user=Depends(admin), db: Session = Depends(db_sess
 
 
 @app.patch('/api/v1/ipos/{ipo_id}')
-def edit_ipo(ipo_id: str, data: S.IPOInput, user=Depends(admin), db: Session = Depends(db_session)):
+def edit_ipo(ipo_id: str, data: S.IPOInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     ipo = ledger.get(db, IPO, ipo_id, True)
     existing = db.scalar(select(Application).where(Application.ipo_id == ipo.id))
     if existing and (ipo.lot_size != data.lot_size or ipo.price_paise != ledger.paise(data.price)
@@ -287,12 +287,12 @@ def edit_ipo(ipo_id: str, data: S.IPOInput, user=Depends(admin), db: Session = D
 
 
 @app.post('/api/v1/applications', status_code=201)
-def add_application(data: S.ApplicationInput, user=Depends(admin), db: Session = Depends(db_session)):
+def add_application(data: S.ApplicationInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     return serialize(ledger.application(db, user, data))
 
 
 @app.post('/api/v1/applications/{app_id}/review')
-def review(app_id: str, data: S.ReviewInput, user=Depends(admin), db: Session = Depends(db_session)):
+def review(app_id: str, data: S.ReviewInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     a = ledger.get(db, Application, app_id, True)
     if a.status != 'Draft':
         ledger.fail('Compliance decisions cannot be changed after submission; retain history and request a reviewed correction', 409)
@@ -302,7 +302,7 @@ def review(app_id: str, data: S.ReviewInput, user=Depends(admin), db: Session = 
 
 
 @app.post('/api/v1/applications/{app_id}/status')
-def update_status(app_id: str, data: S.StateInput, user=Depends(admin), db: Session = Depends(db_session)):
+def update_status(app_id: str, data: S.StateInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     a = ledger.get(db, Application, app_id, True)
     ledger.eligible(a)
     transitions = {
@@ -324,7 +324,7 @@ def update_status(app_id: str, data: S.StateInput, user=Depends(admin), db: Sess
 
 
 @app.post('/api/v1/applications/{app_id}/unblock')
-def unblock(app_id: str, data: S.UnblockInput, user=Depends(admin), db: Session = Depends(db_session)):
+def unblock(app_id: str, data: S.UnblockInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     a = ledger.get(db, Application, app_id, True)
     if not a.block_confirmed or a.unblocked:
         ledger.fail('A confirmed, unreleased mandate block is required')
@@ -338,27 +338,27 @@ def unblock(app_id: str, data: S.UnblockInput, user=Depends(admin), db: Session 
 
 
 @app.post('/api/v1/capital', status_code=201)
-def add_capital(data: S.CapitalInput, user=Depends(admin), db: Session = Depends(db_session)):
+def add_capital(data: S.CapitalInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     return serialize(ledger.capital(db, user, data))
 
 
 @app.post('/api/v1/applications/{app_id}/allotment', status_code=201)
-def add_allotment(app_id: str, data: S.AllotmentInput, user=Depends(admin), db: Session = Depends(db_session)):
+def add_allotment(app_id: str, data: S.AllotmentInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     return serialize(ledger.allot(db, user, app_id, data))
 
 
 @app.post('/api/v1/trades', status_code=201)
-def add_sale(data: S.SaleInput, user=Depends(admin), db: Session = Depends(db_session)):
+def add_sale(data: S.SaleInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     return serialize(ledger.sell(db, user, data))
 
 
 @app.post('/api/v1/trades/{trade_id}/receipt', status_code=201)
-def add_receipt(trade_id: str, data: S.ReceiptInput, user=Depends(admin), db: Session = Depends(db_session)):
+def add_receipt(trade_id: str, data: S.ReceiptInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     return serialize(ledger.sale_receipt(db, user, trade_id, data))
 
 
 @app.post('/api/v1/investments/{investment_id}/price')
-def update_price(investment_id: str, data: S.PriceInput, user=Depends(admin), db: Session = Depends(db_session)):
+def update_price(investment_id: str, data: S.PriceInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     i = ledger.get(db, Investment, investment_id, True)
     if i.cancelled:
         ledger.fail('This acquisition was reversed', 409)
@@ -374,17 +374,17 @@ def update_price(investment_id: str, data: S.PriceInput, user=Depends(admin), db
 
 
 @app.post('/api/v1/settlements', status_code=201)
-def add_settlement(data: S.SettlementInput, user=Depends(admin), db: Session = Depends(db_session)):
+def add_settlement(data: S.SettlementInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     return serialize(ledger.settle(db, user, data))
 
 
 @app.post('/api/v1/journals/{journal_id}/reverse', status_code=201)
-def reverse_journal(journal_id: str, data: S.ReverseInput, user=Depends(admin), db: Session = Depends(db_session)):
+def reverse_journal(journal_id: str, data: S.ReverseInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     return serialize(ledger.reverse(db, user, journal_id, data))
 
 
 @app.post('/api/v1/applications/{app_id}/reconcile')
-def reconcile_application(app_id: str, user=Depends(admin), db: Session = Depends(db_session)):
+def reconcile_application(app_id: str, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     a = ledger.get(db, Application, app_id, True)
     ledger.eligible(a)
     if a.status not in ('Not Allotted', 'Rejected', 'Fully Sold'):
@@ -397,7 +397,7 @@ def reconcile_application(app_id: str, user=Depends(admin), db: Session = Depend
 
 
 @app.post('/api/v1/applications/{app_id}/attachments', status_code=201)
-async def upload_attachment(app_id: str, file: UploadFile = File(...), user=Depends(admin), db: Session = Depends(db_session)):
+async def upload_attachment(app_id: str, file: UploadFile = File(...), user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     ledger.get(db, Application, app_id)
     content = await file.read(10 * 1024 * 1024 + 1)
     if len(content) > 10 * 1024 * 1024:
@@ -431,13 +431,13 @@ async def upload_attachment(app_id: str, file: UploadFile = File(...), user=Depe
 
 
 @app.get('/api/v1/applications/{app_id}/attachments')
-def list_attachments(app_id: str, user=Depends(current_user), db: Session = Depends(db_session)):
+def list_attachments(app_id: str, user=Depends(current_user), db: Session = Depends(db_session, scope='function')):
     scoped_application(db, user, app_id)
     return [{k: v for k, v in serialize(a).items() if k != 'storage_key'} for a in db.scalars(select(Attachment).where(Attachment.application_id == app_id))]
 
 
 @app.get('/api/v1/attachments/{attachment_id}')
-def download_attachment(attachment_id: str, user=Depends(current_user), db: Session = Depends(db_session)):
+def download_attachment(attachment_id: str, user=Depends(current_user), db: Session = Depends(db_session, scope='function')):
     attachment = ledger.get(db, Attachment, attachment_id)
     scoped_application(db, user, attachment.application_id)
     stored = db.get(AttachmentContent, attachment.id)
@@ -454,14 +454,14 @@ def download_attachment(attachment_id: str, user=Depends(current_user), db: Sess
 @app.get('/api/v1/reports/{kind}.{fmt}')
 def export(kind: str, fmt: str, start: date | None = None, end: date | None = None,
            participant_id: str | None = None, ipo_id: str | None = None,
-           user=Depends(current_user), db: Session = Depends(db_session)):
+           user=Depends(current_user), db: Session = Depends(db_session, scope='function')):
     content, media = report(db, user, kind, fmt, start, end, participant_id, ipo_id, DEMO)
     ledger.audit(db, user, 'Report exported', user.id, {'kind': kind, 'format': fmt, 'participant_id': participant_id, 'ipo_id': ipo_id, 'start': start, 'end': end})
     return Response(content, media_type=media, headers={'Content-Disposition': f'attachment; filename="ipo-ledger-{kind}{"-demo" if DEMO else ""}.{fmt}"'})
 
 
 @app.post('/api/v1/notifications/{notification_id}/read')
-def read_notification(notification_id: str, user=Depends(current_user), db: Session = Depends(db_session)):
+def read_notification(notification_id: str, user=Depends(current_user), db: Session = Depends(db_session, scope='function')):
     n = ledger.get(db, Notification, notification_id, True)
     if user.role == 'participant' and n.participant_id != user.participant_id:
         ledger.fail('Notification not found', 404)
