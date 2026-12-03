@@ -8,6 +8,7 @@ from sqlalchemy import delete, func, select
 from .ledger import audit
 from .models import AuditLog, SessionLocal, SessionToken, User
 from .security import hash_password
+from .password_policy import MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH
 
 ACTION = 'Administrator password reset'
 
@@ -16,8 +17,8 @@ def reset_admin_password(email, password, request_id, factory=SessionLocal):
     email = email.strip().lower()
     if not email or '@' not in email:
         raise ValueError('Set ADMIN_EMAIL to the administrator email to recover')
-    if not password or not 12 <= len(password) <= 200:
-        raise ValueError('Set ADMIN_PASSWORD to a new password between 12 and 200 characters')
+    if not password or not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH:
+        raise ValueError(f'Set ADMIN_PASSWORD to a new password between {MIN_PASSWORD_LENGTH} and {MAX_PASSWORD_LENGTH} characters')
     if not re.fullmatch(r'[A-Za-z0-9._-]{8,80}', request_id):
         raise ValueError('Use an ADMIN_PASSWORD_RESET_ID of 8-80 letters, digits, dots, hyphens or underscores')
 

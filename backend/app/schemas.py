@@ -2,6 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+from .password_policy import MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH
 
 
 class Strict(BaseModel):
@@ -149,4 +150,4 @@ class ReverseInput(FinancialInput):
 class AccountInput(Strict):
     participant_id: str
     email: str = Field(min_length=5, max_length=254)
-    password: Password = Field(min_length=12, max_length=200)
+    password: Password = Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)

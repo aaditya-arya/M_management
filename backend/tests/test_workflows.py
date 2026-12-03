@@ -473,7 +473,7 @@ def test_admin_password_reset_revokes_sessions_and_preserves_ledger(env):
     from backend.app.reset_admin_password import reset_admin_password, ACTION
     from backend.app.models import SessionToken
     before = snap(env)
-    password = 'NewRecoveryPassword!123'
+    password = 'orbit246'
     assert reset_admin_password(' ADMIN@TEST.LOCAL ', password, 'test-recovery-1', env['factory']) is True
     assert env['client'].get('/api/v1/snapshot').status_code == 401
     assert env['client'].post('/api/v1/auth/login', json={'email':'admin@test.local','password':'SecureTest!123'}).status_code == 401
@@ -495,6 +495,24 @@ def test_admin_recovery_cannot_reset_participant_or_unknown_account(env):
         with pytest.raises(ValueError, match='No unique administrator'):
             reset_admin_password(email, 'RecoveryPassword!123', 'test-recovery-2', env['factory'])
     assert env['client'].get('/api/v1/snapshot').status_code == 200
+
+
+@pytest.mark.parametrize('password', ['short12', 'x' * 201])
+def test_admin_recovery_rejects_out_of_range_password_without_changing_account(env, password):
+    from backend.app.reset_admin_password import reset_admin_password
+    with pytest.raises(ValueError, match='between 8 and 200'):
+        reset_admin_password('admin@test.local', password, 'invalid-length-1', env['factory'])
+    assert env['client'].get('/api/v1/snapshot').status_code == 200
+    assert env['client'].post('/api/v1/auth/login',json={'email':'admin@test.local','password':'SecureTest!123'}).status_code == 200
+
+
+def test_participant_can_sign_in_with_simple_eight_character_password(env):
+    body = {'participant_id':env['other'], 'email':'new-person@test.local', 'password':'short12'}
+    assert env['client'].post('/api/v1/participant-accounts',json=body).status_code == 422
+    body['password'] = 'orbit246'
+    assert env['client'].post('/api/v1/participant-accounts',json=body).status_code == 201
+    assert env['client'].post('/api/v1/auth/login',json={'email':body['email'],'password':body['password']}).status_code == 200
+    assert env['client'].get('/api/v1/snapshot').json()['user']['role'] == 'participant'
 
 
 def test_admin_recovery_rolls_back_password_and_session_changes_on_audit_failure(env, monkeypatch):

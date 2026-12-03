@@ -30,7 +30,7 @@ Add these environment variables to **Production** before clicking Deploy:
 | `DATABASE_URL` | Private direct Neon connection string |
 | `ADMIN_EMAIL` | Your desired IPO Ledger sign-in email |
 | `ADMIN_NAME` | Your name |
-| `ADMIN_PASSWORD` | Your unique password, at least 12 characters |
+| `ADMIN_PASSWORD` | Your chosen password, 8-200 characters; no symbols or mixed case required |
 | `DEMO_MODE` | `false` |
 | `COOKIE_SECURE` | `true` |
 | `EVIDENCE_STORAGE` | `database` |
@@ -79,7 +79,7 @@ replace an existing database password. To perform an owner-controlled reset:
 
 1. In Vercel, open the project's **Settings → Environment Variables**.
 2. For **Production**, verify `ADMIN_EMAIL` matches the existing administrator.
-   Set `ADMIN_PASSWORD` to your new private password (12–200 characters).
+   Set `ADMIN_PASSWORD` to your new private password (8-200 characters).
 3. Add `ADMIN_PASSWORD_RESET_ID` with a new identifier, such as
    `recover-login-20261203-1`. This identifier is not a password.
 4. Deploy the latest `main` commit with these updated environment settings.
@@ -93,6 +93,14 @@ does not overwrite the password or revoke new sessions again. Use a fresh
 identifier if another recovery is needed. No public reset endpoint is exposed,
 no password/hash is added to the audit record, and financial history is unchanged.
 The new password belongs in Vercel's private settings, never Git or chat.
+
+If sign-in still fails, check the build logs. `Administrator password reset was
+already applied` means this identifier has been used: changing `ADMIN_PASSWORD`
+with the same identifier does not apply another reset. Set a fresh identifier,
+such as `recover-login-20261203-2`, and redeploy the latest `main` commit to
+Production. Look for `Administrator password reset applied; previous sessions
+revoked.` before trying the new password. A failed build leaves the previous
+deployment active; fix its reported error first.
 
 ## Vercel-specific behavior
 

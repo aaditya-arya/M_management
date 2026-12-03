@@ -10,7 +10,7 @@ const option=(value:string,label?:string)=>({value,label:label||value});
 function placeholder(field:Field) {
   if(field.placeholder)return field.placeholder;
   if(field.type==='number')return ['lots','lot_size','quantity'].includes(field.name)?'Enter quantity':'0.00';
-  if(field.type==='password')return 'At least 12 characters';
+  if(field.type==='password')return 'At least 8 characters';
   if(field.type==='email')return 'Email address';
   if(field.name==='name')return 'Enter their full name';
   if(field.name==='company')return 'Enter the company name';
@@ -98,7 +98,7 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
     fields=[...dates,{name:'reason',label:'Reason for correction',type:'textarea',hint:'At least 10 characters. Verify the correction against evidence. Reverse dependent payments and receipts before a trade; reverse trades before an allotment.'}];
   } else if(kind==='account') {
     title='Create participant login';description='Read-only access to this participant’s records and statements.';path='/participant-accounts';
-    fields=[{name:'participant_id',label:'Participant',options:people,value:r.id},{name:'email',label:'Email address',type:'email'},{name:'password',label:'Initial password (12+ characters)',type:'password'}];
+    fields=[{name:'participant_id',label:'Participant',options:people,value:r.id},{name:'email',label:'Email address',type:'email'},{name:'password',label:'Initial password (8+ characters)',type:'password'}];
   }
   const [values,setValues]=useState<Row>(()=>Object.fromEntries(fields.map(f=>[f.name,f.value??(f.type==='checkbox'?false:f.options?.[0]?.value??'')])));
   const [key]=useState(()=>crypto.randomUUID());

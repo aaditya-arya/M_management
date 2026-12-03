@@ -7,6 +7,7 @@ from sqlalchemy import select
 from .models import (SessionLocal, User, Participant, IPO, Application, CapitalAccount,
                      Notification, now)
 from .security import hash_password
+from .password_policy import MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH
 from . import ledger, schemas as S
 
 
@@ -22,8 +23,8 @@ def bootstrap(demo):
             return
         email = 'admin@ipoledger.demo' if demo else os.getenv('ADMIN_EMAIL')
         password = 'LedgerDemo!2026' if demo else os.getenv('ADMIN_PASSWORD')
-        if not email or not password or len(password) < 12:
-            raise RuntimeError('Set ADMIN_EMAIL and ADMIN_PASSWORD (12+ characters) for first production startup')
+        if not email or not password or not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH:
+            raise RuntimeError(f'Set ADMIN_EMAIL and ADMIN_PASSWORD ({MIN_PASSWORD_LENGTH}-{MAX_PASSWORD_LENGTH} characters) for first production startup')
         admin = User(name='Arjun Mehta' if demo else os.getenv('ADMIN_NAME', 'Administrator'),
                      email=email.strip().lower(), password_hash=hash_password(password), role='admin')
         db.add(admin)

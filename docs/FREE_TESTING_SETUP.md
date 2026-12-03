@@ -25,7 +25,7 @@ custom domain is optional. Android connects to the same server and account.
    | `DATABASE_URL` | Private Neon connection string |
    | `ADMIN_NAME` | Your name |
    | `ADMIN_EMAIL` | Your sign-in email |
-   | `ADMIN_PASSWORD` | Your unique password, at least 12 characters |
+   | `ADMIN_PASSWORD` | Your chosen password, 8-200 characters |
 
 3. Deploy. The blueprint configures `DEMO_MODE=false`, secure cookies,
    database-backed evidence, the Docker build and health endpoint. Migrations

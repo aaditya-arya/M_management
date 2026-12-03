@@ -36,7 +36,7 @@ print('Vercel defaults checked without connecting to a database')
 def test_deployment_prepare_is_idempotent_and_starts_empty(tmp_path):
     database = tmp_path / 'prepared.db'
     env = {**os.environ, 'DATABASE_URL': 'sqlite:///' + database.as_posix(), 'DEMO_MODE': 'false',
-           'ADMIN_EMAIL': 'deployment@test.local', 'ADMIN_NAME': 'Owner', 'ADMIN_PASSWORD': 'PrepareWorkspace!123'}
+           'ADMIN_EMAIL': 'deployment@test.local', 'ADMIN_NAME': 'Owner', 'ADMIN_PASSWORD': 'orbit246'}
     env.pop('VERCEL', None)
     for _ in range(2):
         run = subprocess.run([sys.executable, '-m', 'backend.app.prepare'], env=env, capture_output=True, text=True)
@@ -62,17 +62,28 @@ def test_deployment_password_recovery_applies_only_once(tmp_path):
         assert run.returncode == 0,run.stderr
         return run.stdout
     prepare()
-    env.update(ADMIN_PASSWORD='ReplacementPassword!123',ADMIN_PASSWORD_RESET_ID='build-recovery-1')
+    env.update(ADMIN_PASSWORD='orbit246',ADMIN_PASSWORD_RESET_ID='build-recovery-1')
     first=prepare()
     env['ADMIN_PASSWORD']='MustNotOverwrite!456'
     second=prepare()
     engine=create_engine(url)
     with engine.connect() as connection:
         stored=connection.scalar(text('SELECT password_hash FROM users'))
-        assert verify_password('ReplacementPassword!123',stored)
+        assert verify_password('orbit246',stored)
         assert not verify_password('MustNotOverwrite!456',stored)
         assert connection.scalar(text("SELECT COUNT(*) FROM audit_logs WHERE action='Administrator password reset'"))==1
         assert connection.scalar(text('SELECT COUNT(*) FROM journals'))==0
     assert 'applied' in first and 'already applied' in second
     assert env['ADMIN_PASSWORD'] not in first + second
+    # A fresh identifier must apply a later password change, even when the first
+    # recovery was already consumed by a previous deployment.
+    env.update(ADMIN_PASSWORD='comet357',ADMIN_PASSWORD_RESET_ID='build-recovery-2')
+    third=prepare()
+    with engine.connect() as connection:
+        stored=connection.scalar(text('SELECT password_hash FROM users'))
+        assert verify_password('comet357',stored)
+        assert not verify_password('orbit246',stored)
+        assert connection.scalar(text("SELECT COUNT(*) FROM audit_logs WHERE action='Administrator password reset'"))==2
+        assert connection.scalar(text('SELECT COUNT(*) FROM journals'))==0
+    assert 'previous sessions revoked' in third and env['ADMIN_PASSWORD'] not in third
     engine.dispose()

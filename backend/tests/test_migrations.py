@@ -29,14 +29,14 @@ def test_fresh_database_migration_and_history_protection(tmp_path):
 def test_new_personal_workspace_has_no_demo_financial_records(tmp_path):
     url = 'sqlite:///' + (tmp_path/'personal.db').as_posix()
     env = {**os.environ, 'DATABASE_URL': url, 'DEMO_MODE':'false', 'COOKIE_SECURE':'false',
-           'ADMIN_EMAIL':' Owner@Test.Local ', 'ADMIN_NAME':'Workspace owner', 'ADMIN_PASSWORD':'FreshWorkspace!123',
+           'ADMIN_EMAIL':' Owner@Test.Local ', 'ADMIN_NAME':'Workspace owner', 'ADMIN_PASSWORD':'orbit246',
            'STORAGE_PATH':str(tmp_path/'receipts'), 'EVIDENCE_STORAGE':'database'}
     script = """
 from backend.app.main import app
 from fastapi.testclient import TestClient
 with TestClient(app) as client:
     client.headers['X-Requested-With']='IPO-Ledger'
-    login=client.post('/api/v1/auth/login',json={'email':'owner@test.local','password':'FreshWorkspace!123'})
+    login=client.post('/api/v1/auth/login',json={'email':'owner@test.local','password':'orbit246'})
     assert login.status_code==200, login.text
     data=client.get('/api/v1/snapshot').json()
     assert data['demo'] is False
