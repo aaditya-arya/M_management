@@ -134,6 +134,33 @@ class AdaptiveUiTest {
         screenshot("android-phone-reports")
     }
 
+    @Test fun entryPlaceholdersAndDropdownsWorkBeforeAnyValuesAreEntered() {
+        val model = demoModel()
+        compose.setContent { LedgerTheme(false) { EntrySheet("capital", JSONObject(), model, {}, {}) } }
+        compose.onNodeWithText("Advance to Participant").performScrollTo().performClick()
+        compose.onNodeWithText("Opening Capital").performClick()
+        compose.onNodeWithText("Amount (INR)").performScrollTo().performClick()
+        compose.onNodeWithText("0.00").assertIsDisplayed()
+        compose.onNodeWithText("Save record").performClick()
+        compose.onNodeWithText("Amount (INR) is required").performScrollTo().assertIsDisplayed()
+        screenshot("android-empty-capital-entry")
+    }
+
+    @Test @Config(qualifiers = "w390dp-h844dp-mdpi")
+    fun freshWorkspaceStartsWithoutTemplateRecords() {
+        val model = demoModel().apply {
+            data = data!!.apply {
+                put("demo", false); put("people", org.json.JSONArray()); put("journals", org.json.JSONArray())
+                optJSONObject("kpis")!!.apply { listOf("capital", "cash", "advances").forEach { put(it, "0") } }
+            }
+        }
+        compose.setContent { LedgerTheme(false) { LedgerApp(model, compose.activity, { it() }, synchronize = false) } }
+        compose.onNodeWithText("Your workspace is ready.").assertIsDisplayed()
+        screenshot("android-fresh-workspace")
+        compose.onNodeWithText("Add opening capital").performClick()
+        compose.onNodeWithText("Opening Capital").assertIsDisplayed()
+    }
+
     private fun demoModel() = LedgerModel(ApplicationProvider.getApplicationContext()).apply {
         authenticated = true
         locked = false

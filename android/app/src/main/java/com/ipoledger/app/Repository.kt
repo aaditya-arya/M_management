@@ -61,7 +61,7 @@ class SecureVault(context: Context) {
 class LedgerModel(application: Application) : AndroidViewModel(application) {
     private val vault = SecureVault(application)
     private var stored = vault.read()
-    var baseUrl by mutableStateOf(stored.optString("base_url", "http://10.0.2.2:8010"))
+    var baseUrl by mutableStateOf(stored.optString("base_url", ""))
     private var access = stored.optString("access_token", "")
     private var refreshToken = stored.optString("refresh_token", "")
     var data by mutableStateOf(stored.optJSONObject("snapshot"))
@@ -69,6 +69,7 @@ class LedgerModel(application: Application) : AndroidViewModel(application) {
     var offline by mutableStateOf(data != null)
     var busy by mutableStateOf(false)
     var error by mutableStateOf("")
+    var savedMessage by mutableStateOf("")
     var biometricEnabled by mutableStateOf(stored.optBoolean("biometric", false))
     var locked by mutableStateOf(authenticated && biometricEnabled)
     var darkMode by mutableStateOf(stored.optBoolean("dark_mode", false))
@@ -82,7 +83,7 @@ class LedgerModel(application: Application) : AndroidViewModel(application) {
         val url = URL(baseUrl.trimEnd('/') + "/api/v1" + path)
         require(url.protocol == "https" || (BuildConfig.DEBUG && url.protocol == "http")) { "HTTPS is required for release builds" }
         return (url.openConnection() as HttpURLConnection).apply {
-            requestMethod = method; connectTimeout = 12000; readTimeout = 20000
+            requestMethod = method; connectTimeout = 90000; readTimeout = 90000
             if (access.isNotBlank()) setRequestProperty("Authorization", "Bearer $access")
             setRequestProperty("Accept", "application/json")
         }
@@ -162,7 +163,9 @@ class LedgerModel(application: Application) : AndroidViewModel(application) {
         busy = true; error = ""
         try {
             withContext(Dispatchers.IO) { execute(path, body) }
-            synchronize(); done()
+            synchronize()
+            savedMessage = if (offline) "Saved. Reconnect to refresh your balances." else "Record saved. Your ledger is up to date."
+            done()
         } catch (e: Exception) { error = e.message ?: "Could not save" } finally { busy = false }
     }
     fun downloadReport(path: String, destination: Uri, done: () -> Unit) = viewModelScope.launch {

@@ -21,13 +21,17 @@ fun LedgerTheme(dark: Boolean, content: @Composable () -> Unit) {
         secondary = Color(0xFFB4C99A), secondaryContainer = Color(0xFF303C26),
         background = Color(0xFF1B201A), onBackground = Color(0xFFEDF2E8), surface = Color(0xFF252C22),
         onSurface = Color(0xFFEDF2E8), onSurfaceVariant = Color(0xFFA9B39F), surfaceVariant = Color(0xFF30382B),
-        outline = Color(0xFF526046), outlineVariant = Color(0xFF384231)
+        outline = Color(0xFF526046), outlineVariant = Color(0xFF384231),
+        surfaceContainer = Color(0xFF252C22), surfaceContainerLow = Color(0xFF20271E),
+        surfaceContainerHigh = Color(0xFF30382B), surfaceContainerHighest = Color(0xFF384231)
     ) else lightColorScheme(
         primary = LedgerInk, onPrimary = Color.White, primaryContainer = LedgerLime, onPrimaryContainer = LedgerInk,
         secondary = LedgerPositive, secondaryContainer = Color(0xFFEDF3E1), onSecondaryContainer = LedgerInk,
         background = Color(0xFFF2F3EF), onBackground = Color(0xFF232A1E), surface = Color.White,
         onSurface = Color(0xFF232A1E), onSurfaceVariant = Color(0xFF7F8876), surfaceVariant = Color(0xFFF4F6EF),
-        outline = Color(0xFFB9C1AF), outlineVariant = Color(0xFFE7EBDF)
+        outline = Color(0xFFB9C1AF), outlineVariant = Color(0xFFE7EBDF),
+        surfaceContainer = Color(0xFFF3F5F1), surfaceContainerLow = Color(0xFFF8FAF6),
+        surfaceContainerHigh = Color(0xFFEDF1E8), surfaceContainerHighest = Color(0xFFE8EDDF)
     )
     MaterialTheme(colorScheme = scheme, shapes = Shapes(extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp),
         medium = RoundedCornerShape(18.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp)),

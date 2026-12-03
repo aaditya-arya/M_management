@@ -48,10 +48,7 @@ fun shortLedgerDate(date: String): String = runCatching { LocalDate.parse(date).
 
 @Composable
 fun LedgerSurface(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Card(modifier.animateContentSize(), shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp), content = content)
+    GlassPanel(modifier.animateContentSize(), content = content)
 }
 
 @Composable

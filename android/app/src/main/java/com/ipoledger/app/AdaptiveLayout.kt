@@ -1,5 +1,15 @@
 package com.ipoledger.app
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -71,15 +81,32 @@ fun AdaptiveNavigation(selected: String, window: AdaptiveWindow, choose: (String
                 label = if (window.heightDp >= 480) ({ Text(if (label == "Applications") "IPO apps" else label, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }) else null,
                 colors = NavigationRailItemDefaults.colors(selectedIconColor = LedgerInk, indicatorColor = LedgerLime))
         }
-    } else NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp,
-        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp).clip(RoundedCornerShape(22.dp))
-            .heightIn(min = if (window.fontScale > 1.3f) 104.dp else 80.dp).testTag("navigation-bar")) {
-        destinations.forEach { (label, icon) ->
-            NavigationBarItem(selected = selected == label, onClick = { choose(label) }, icon = { Icon(icon, label) },
-                modifier = Modifier.weight(if (window.fontScale > 1.3f && selected == label) 1.6f else 1f),
-                alwaysShowLabel = window.fontScale <= 1.3f,
-                label = { Text(if (label == "Applications") "IPO apps" else label, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2) },
-                colors = NavigationBarItemDefaults.colors(selectedIconColor = LedgerInk, indicatorColor = LedgerLime))
+    } else {
+        val largeText = window.fontScale > 1.3f
+        Surface(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).testTag("navigation-bar"),
+            shape = RoundedCornerShape(28.dp), color = Color.Transparent, shadowElevation = 18.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+            Column(Modifier.background(glassBrush()).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (largeText) Text(selected, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 6.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    destinations.forEach { (label, icon) ->
+                        val active = selected == label
+                        val fill by animateColorAsState(if (active) MaterialTheme.colorScheme.primary else Color.Transparent, label = "destination selection")
+                        val tint by animateColorAsState(if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, label = "destination icon")
+                        Row(Modifier.weight(if (active && !largeText) 1.8f else 1f).animateContentSize()
+                            .clip(RoundedCornerShape(21.dp)).background(fill)
+                            .selectable(active, role = Role.Tab, onClick = { choose(label) })
+                            .semantics { contentDescription = label }.heightIn(min = 50.dp).padding(horizontal = 5.dp),
+                            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Icon(icon, null, Modifier.size(22.dp), tint = tint)
+                            if (active && !largeText) {
+                                Spacer(Modifier.width(5.dp))
+                                Text(if (label == "Applications") "Apps" else label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

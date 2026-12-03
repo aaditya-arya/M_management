@@ -57,6 +57,17 @@ fun LedgerHome(model: LedgerModel, onNavigate: (String, String) -> Unit, onStatu
                 Text("${people.size} people · ${data.rows("ipos").size} issues · one clear picture", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        if (people.isEmpty() && data.rows("ipos").isEmpty() && data.rows("journals").isEmpty() && model.isAdmin) item(span = { GridItemSpan(maxLineSpan) }) {
+            GlassPanel(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Icon(Icons.Default.AutoAwesome, null, tint = MaterialTheme.colorScheme.secondary)
+                    Text("Your workspace is ready.", style = MaterialTheme.typography.titleLarge)
+                    Text("Start with your opening balance, then add the people and IPOs you want to track.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LiquidButton(onClick = { onAction("capital", JSONObject().put("kind", "Opening Capital")) }, enabled = !model.offline, modifier = Modifier.fillMaxWidth()) { Text("Add opening capital") }
+                    OutlinedButton(onClick = { onAction("person", JSONObject()) }, enabled = !model.offline, modifier = Modifier.fillMaxWidth()) { Text("Add your first participant") }
+                }
+            }
+        }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Surface(color = LedgerLime, contentColor = LedgerInk, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                 Box {
