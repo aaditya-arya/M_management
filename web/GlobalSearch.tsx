@@ -1,0 +1,13 @@
+import { useEffect, useRef, useState } from 'react';
+import { Search, UserRound, Building2, Files, ArrowLeftRight, CornerDownLeft } from 'lucide-react';
+import type { Row, Snapshot } from './api';
+
+export function GlobalSearch({ data, onOpen }: { data: Snapshot; onOpen: (kind: string, row: Row) => void }) {
+  const [query, setQuery] = useState(''), [focused, setFocused] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { const shortcut = (event: KeyboardEvent) => { if ((event.ctrlKey || event.metaKey) && event.key === 'k') { event.preventDefault(); input.current?.focus(); } if (event.key === 'Escape') { setFocused(false); input.current?.blur(); } }; document.addEventListener('keydown', shortcut); return () => document.removeEventListener('keydown', shortcut); }, []);
+  const all = [...data.people.map(row => ({ kind: 'person', title: row.name, subtitle: 'Participant profile', row, Icon: UserRound })), ...data.ipos.map(row => ({ kind: 'ipo', title: row.company, subtitle: `${row.category} · ${row.status}`, row, Icon: Building2 })), ...data.applications.map(row => ({ kind: 'application', title: row.reference, subtitle: `${data.ipos.find(ipo => ipo.id === row.ipo_id)?.company} · ${data.people.find(person => person.id === row.participant_id)?.name}`, row, Icon: Files })), ...data.journals.map(row => ({ kind: 'journal', title: row.reference, subtitle: `${row.kind} · ${data.people.find(person => person.id === row.participant_id)?.name || 'Capital provider'}`, row, Icon: ArrowLeftRight }))];
+  const results = all.filter(item => `${item.title} ${item.subtitle}`.toLowerCase().includes(query.toLowerCase())).slice(0, 8);
+  const select = (item: typeof all[number]) => { onOpen(item.kind, item.row); setQuery(''); setFocused(false); input.current?.blur(); };
+  return <div className="workspace-search" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setFocused(false); }}><Search size={17} /><input ref={input} aria-label="Search workspace" placeholder="Find anything in your workspace" value={query} onFocus={() => setFocused(true)} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && query && results.length) select(results[0]); }} /><kbd>⌘ K</kbd>{focused && query && <div className="workspace-search-results"><span className="search-result-caption">{results.length ? 'Jump to a record' : 'No matching records'}</span>{results.map(item => <button key={item.kind + item.row.id} onClick={() => select(item)}><item.Icon size={17} /><span><strong>{item.title}</strong><small>{item.subtitle}</small></span><CornerDownLeft size={13} /></button>)}</div>}</div>;
+}

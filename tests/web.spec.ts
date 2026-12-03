@@ -78,3 +78,50 @@ test('a separate API client invalidates the open dashboard immediately',async({p
   const reverse=await page.request.post(`/api/v1/journals/${journal.id}/reverse`,{headers:{'X-Requested-With':'IPO-Ledger'},data:{date:new Date().toISOString().slice(0,10),reference:'SYNC-CORRECTION-'+Date.now(),idempotency_key:crypto.randomUUID(),reason:'Reverse independent synchronization test contribution'}});
   expect(reverse.ok()).toBe(true);
 });
+
+test('interactive ledger filters cash direction, people and underlying accounts', async ({ page }) => {
+  const data = await (await page.request.get('/api/v1/snapshot')).json();
+  await page.locator('.sidebar').getByRole('button', { name: 'Transactions', exact: true }).click();
+  const ledger = page.getByRole('region', { name: 'Interactive ledger' });
+  await ledger.getByRole('button', { name: 'Filters', exact: true }).click();
+  await ledger.getByLabel('Ledger person', { exact: true }).selectOption(data.people[0].id);
+  await ledger.getByRole('button', { name: 'No cash movement', exact: true }).click();
+  const rows = ledger.locator('.ledger-record');
+  await expect(rows.first()).toBeVisible();
+  for (const row of await rows.all()) {
+    await expect(row).toContainText(data.people[0].name);
+    await expect(row).toContainText('No cash movement');
+  }
+  await rows.first().getByRole('button').first().click();
+  await expect(rows.first().locator('.entry-grid')).toContainText('Debit');
+  await expect(rows.first().locator('.entry-grid')).toContainText('Credit');
+  await ledger.getByRole('button', { name: 'Debit and credit view', exact: true }).click();
+  await expect(ledger.locator('.entry-view')).toBeVisible();
+  await ledger.getByRole('button', { name: 'Clear filters', exact: true }).click();
+  await ledger.getByRole('button', { name: 'Journal view', exact: true }).click();
+  await ledger.getByRole('button', { name: 'Cash out', exact: true }).click();
+  await expect(ledger.locator('.ledger-record').first()).toContainText('cash');
+});
+
+test('overview widgets persist and workspace search opens source details', async ({ page }) => {
+  await page.getByRole('button', { name: 'Customize view', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Capital allocation', exact: true }).uncheck();
+  await expect(page.getByRole('heading', { name: 'Where your capital sits' })).not.toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Your capital, in perspective.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Where your capital sits' })).not.toBeVisible();
+  await page.getByRole('button', { name: 'Customize view', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Capital allocation', exact: true }).check();
+  await page.getByRole('button', { name: 'Close customization' }).click();
+  await page.getByRole('textbox', { name: 'Search workspace' }).fill('Priya Sharma');
+  await page.locator('.workspace-search-results').getByRole('button').first().click();
+  await expect(page.getByRole('dialog')).toContainText('Priya Sharma');
+});
+
+test('capital metrics drill into the matching ledger account', async ({ page }) => {
+  await page.locator('.position-metric').filter({ hasText: 'Available cash' }).click();
+  await expect(page.locator('main h1')).toHaveText('Transactions');
+  await expect(page.getByLabel('Ledger account', { exact: true })).toHaveValue('bank');
+  await page.getByRole('button', { name: 'No cash movement', exact: true }).click();
+  await expect(page.getByText('No movements match this view')).toBeVisible();
+});

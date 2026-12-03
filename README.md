@@ -60,3 +60,22 @@ Browser tests expect the local API and Vite server to be running. Set `PLAYWRIGH
 - [Delivered features and verification limits](docs/STATUS.md)
 
 Financial amounts are decimal strings at API boundaries and exact integer paise in storage. There is no float-based financial calculation. See the accounting specification for rounding, average cost, realized entitlements and separate loss allocation.
+
+## Dashboard and interactive ledger
+
+The overview uses light layered surfaces, lime accents and compact widgets for
+capital position, returns, application progress, people, deadlines and pending
+work. Click a capital balance or allocation segment to open the matching ledger
+account. Switch between cash-movement and realized-return charts, and use
+**Customize view** to save your supporting-widget preferences in that browser.
+
+The overview's live ledger and the Transactions destination share search,
+person/IPO/account/type/date filters, cash-in/out/noncash views and expandable
+debit/credit entries. Transaction value and actual administrator cash movement
+are labelled separately. Running cash uses the complete posting-date order,
+including corrections, rather than restarting at the current filter. Participant
+accounts do not display the administrator's running cash balance. Workspace
+search (Ctrl/Cmd+K) opens a person, IPO, application or source journal directly.
+
+Run `npm run test:unit` for exact-paise ledger view calculations and filtering;
+browser interaction checks remain under `npm run test:e2e`.
