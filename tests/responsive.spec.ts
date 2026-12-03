@@ -107,6 +107,17 @@ test('Android download provides the real release and workspace address on phone'
   const dialog=page.getByRole('dialog');
   await expect(dialog.getByRole('link',{name:'Download Android app'})).toHaveAttribute('href',/^https:\/\/github.com\/aaditya-arya\/M_management\/releases\/download\//);
   await expect(dialog.getByText('Ledger for Android',{exact:true})).toBeVisible();
+  await expect(dialog.getByRole('link',{name:'Open GitHub release page'})).toHaveAttribute('href',/^https:\/\/github.com\/aaditya-arya\/M_management\/releases\/tag\/android-v/);
+  await page.route('https://github.com/aaditya-arya/M_management/releases/download/**', route => route.fulfill({
+    status:200, contentType:'application/vnd.android.package-archive',
+    headers:{'Content-Disposition':'attachment; filename="download-check.apk"'}, body:'Download flow fixture'
+  }));
+  const downloadPromise=page.waitForEvent('download');
+  await dialog.getByRole('link',{name:'Download Android app',exact:true}).click();
+  const download=await downloadPromise;
+  expect(download.suggestedFilename()).toBe('download-check.apk');
+  await download.cancel();
+  await expect(dialog.getByRole('status').filter({hasText:'Download requested.'})).toBeVisible();
   await expect(dialog.locator('.workspace-address')).toContainText('http://127.0.0.1:5180');
   expect(await dialog.evaluate(element=>getComputedStyle(element).animationName)).toBe('none');
   await page.screenshot({path:'artifacts/android-install-web.png',animations:'disabled'});
