@@ -10,7 +10,7 @@ test.beforeAll(async ({ request }) => {
 test.beforeEach(async ({ context, page }) => {
   await context.addCookies(cookies);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Your capital, in perspective.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
 });
 
 const screens = [
@@ -36,7 +36,7 @@ test('all primary screens fit phones, tablets, desktop and landscape', async ({ 
     await page.setViewportSize(screen);
     for (const route of routes) {
       await page.locator('.sidebar').getByRole('button', { name: route, exact: true }).click();
-      await expect(page.locator('main h1')).toHaveText(route === 'Overview' ? 'Your capital, in perspective.' : route === 'Settings & preferences' ? 'Settings' : route);
+      await expect(page.locator('main h1')).toHaveText(route === 'Overview' ? 'Overview' : route === 'Settings & preferences' ? 'Settings' : route);
       await expectNoPageOverflow(page);
     }
     await page.locator('.sidebar').getByRole('button', { name: 'Overview', exact: true }).click();

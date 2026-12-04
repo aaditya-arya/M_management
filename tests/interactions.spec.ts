@@ -3,12 +3,12 @@ import { test, expect } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Open demo workspace' }).click();
-  await expect(page.getByRole('heading', { name: 'Your capital, in perspective.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
 });
 
 test('Ledger branding and button press, hover and keyboard focus are consistent', async ({ page }) => {
   await expect(page).toHaveTitle(/^Ledger /);
-  await expect(page.locator('.sidebar .brand')).toHaveText('LedgerCAPITAL, CONSIDERED.');
+  await expect(page.locator('.sidebar .brand')).toHaveText('Ledger');
   await expect(page.locator('.liquid-capital-card')).toContainText('LEDGER');
   const button = page.getByRole('button', { name: 'Add record', exact: true });
   await button.hover();
@@ -30,7 +30,7 @@ test('menus dismiss outside and Escape; dialog edges retain the form', async ({ 
   const add = page.getByRole('button', { name: 'Add record', exact: true });
   await add.click();
   await expect(add).toHaveAttribute('aria-expanded', 'true');
-  await page.getByRole('heading', { name: 'Your capital, in perspective.' }).click();
+  await page.getByRole('heading', { name: 'Overview' }).click();
   await expect(add).toHaveAttribute('aria-expanded', 'false');
   await add.click();
   await page.keyboard.press('Escape');
@@ -92,6 +92,6 @@ test('failed sign out keeps the workspace open and explains the error', async ({
   await page.route('**/api/v1/auth/logout', route => route.fulfill({ status: 503, json: { detail: 'Please retry signing out.' } }));
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Please retry signing out.');
-  await expect(page.getByRole('heading', { name: 'Your capital, in perspective.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeEnabled();
 });

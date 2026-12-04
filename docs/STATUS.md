@@ -1,5 +1,12 @@
 # Delivery status — 4 December 2026
 
+## Web frame and navigation cleanup
+
+- Kept the full rounded workspace frame inside the viewport, with independent content/navigation scrolling and reachable account controls on short screens. Fixed hidden metric help text contributing to horizontal overflow at larger text sizes.
+- Made the Ledger logo a keyboard-accessible Overview link. Ctrl+B / Command+B toggles the sidebar, with the preference retained after refresh and a reopen control on narrow screens.
+- Replaced marketing headings with screen names, shortened dashboard/ledger labels, removed repeated captions, and kept financial definitions available on demand. Search shows the appropriate keyboard hint for the platform.
+- Validation: production TypeScript/Vite build; **37 browser scenarios passed across runs** (33 in the final full-suite run, plus all four workflow checks after correcting their test authentication setup). Navigation-focused tests reuse demo sessions to respect the unchanged sign-in limit. Desktop, phone, landscape, short-height and enlarged-text layouts were checked. Changes are limited to web code, tests and documentation; no API, accounting or Android implementation changed.
+
 ## IPO setup from a source link
 
 - Added an administrator-only, read-only IPOji preview endpoint and a link-first IPO form. Imported company/category, dates, exact price-band amounts, shares per lot and registrar remain editable; the source URL and fetch timestamp are preserved on save. Missing fields stay blank. Unsupported/unavailable pages keep manual entry available.

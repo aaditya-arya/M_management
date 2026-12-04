@@ -1,20 +1,24 @@
 import { test, expect, type Page } from '@playwright/test';
+import type { Cookie } from '@playwright/test';
+
+const sessions: { admin: Cookie[]; participant: Cookie[] } = { admin: [], participant: [] };
+test.beforeAll(async ({ request }) => {
+  for (const role of ['admin', 'participant'] as const) {
+    const login = await request.post('/api/v1/auth/login', { headers: { 'X-Requested-With': 'IPO-Ledger' }, data: role === 'admin' ? { email: 'admin@ipoledger.demo', password: 'LedgerDemo!2026' } : { email: 'priya@ipoledger.demo', password: 'Participant!2026' } });
+    expect(login.ok()).toBe(true);
+    sessions[role] = (await request.storageState()).cookies;
+  }
+});
 
 async function signIn(page: Page, participant = false) {
+  await page.context().addCookies(sessions[participant ? 'participant' : 'admin']);
   await page.goto('/');
-  if (participant) {
-    await page.getByLabel('Email address').fill('priya@ipoledger.demo');
-    await page.getByLabel('Password', { exact: true }).fill('Participant!2026');
-    await page.getByRole('button', { name: 'Sign in securely' }).click();
-  } else {
-    await page.getByRole('button', { name: 'Open demo workspace' }).click();
-  }
-  await expect(page.getByRole('heading', { name: 'Your capital, in perspective.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
 }
 
 test('guide explains the full workflow and retains the step when returning from a screen', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'How to use', exact: true }).click();
+  await page.getByRole('button', { name: 'Open workflow guide', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Workflow guide', exact: true })).toBeVisible();
   const steps = page.getByRole('navigation', { name: 'Workflow steps' });
   await expect(steps.getByRole('button')).toHaveCount(9);
@@ -36,7 +40,7 @@ test('screen navigation survives reload and browser Back and Forward', async ({ 
   const nav = page.getByRole('navigation', { name: 'Workspace pages' });
   await nav.getByRole('button', { name: 'People', exact: true }).click();
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Your capital, in perspective.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
   await page.goForward();
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeFocused();
   await nav.getByRole('button', { name: 'Reports', exact: true }).click();
@@ -47,7 +51,7 @@ test('screen navigation survives reload and browser Back and Forward', async ({ 
   await page.goForward();
   await expect(page.getByRole('heading', { name: 'Reports', exact: true })).toBeVisible();
   await page.goto('/#unknown-screen');
-  await expect(page.getByRole('heading', { name: 'Your capital, in perspective.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
 });
 
 test('phone guide remains reachable with readable controls and no horizontal overflow', async ({ page }) => {

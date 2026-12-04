@@ -18,6 +18,12 @@ summaries; they are not debit/credit cards or bank/payment integrations.
 
 ## Web workspace
 
+- The workspace keeps a complete rounded frame inside the viewport. Records and
+  sidebar destinations scroll independently; the header and account controls stay
+  reachable. The Ledger logo returns to Overview. Ctrl+B (Command+B on Mac)
+  toggles the sidebar and remembers its state after refresh.
+- Page and dashboard labels use short screen names. Repeated captions are removed;
+  accounting definitions remain available through the metric help controls.
 - The capital overview switches between realized returns and posted cash flow;
   chart periods change the plotted source months. The full current capital
   position remains visible alongside the plot.

@@ -1,9 +1,17 @@
 import { test,expect } from '@playwright/test';
+import type { Cookie } from '@playwright/test';
 
-test.beforeEach(async({page})=>{
+let cookies: Cookie[] = [];
+test.beforeAll(async ({ request }) => {
+  const login = await request.post('/api/v1/auth/login', { data: { email: 'admin@ipoledger.demo', password: 'LedgerDemo!2026' } });
+  expect(login.ok()).toBe(true);
+  cookies = (await request.storageState()).cookies;
+});
+
+test.beforeEach(async({page,context})=>{
+  await context.addCookies(cookies);
   await page.goto('/');
-  await page.getByRole('button',{name:'Open demo workspace'}).click();
-  await expect(page.getByRole('heading',{name:'Your capital, in perspective.'})).toBeVisible({timeout:15000});
+  await expect(page.getByRole('heading',{name:'Overview'})).toBeVisible({timeout:15000});
 });
 
 test('dashboard reconciles with API and navigation works',async({page})=>{
@@ -60,7 +68,7 @@ test('actual form records a capital contribution once and updates ledger',async(
 
 test('responsive dashboard stays usable on phone',async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await expect(page.getByRole('heading',{name:'Your capital, in perspective.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Overview'})).toBeVisible();
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);
   expect(overflow).toBe(false);
   await page.screenshot({path:'artifacts/dashboard-mobile.png',fullPage:true});
@@ -105,15 +113,17 @@ test('interactive ledger filters cash direction, people and underlying accounts'
 });
 
 test('overview widgets persist and workspace search opens source details', async ({ page }) => {
+  await expect(page.getByRole('heading', { name: 'Capital allocation', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Customize view', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Capital allocation', exact: true }).uncheck();
-  await expect(page.getByRole('heading', { name: 'Where your capital sits' })).not.toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Capital allocation', exact: true })).not.toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your capital, in perspective.' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Where your capital sits' })).not.toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Capital allocation', exact: true })).not.toBeVisible();
   await page.getByRole('button', { name: 'Customize view', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Capital allocation', exact: true }).check();
   await page.getByRole('button', { name: 'Close customization' }).click();
+  await expect(page.getByRole('heading', { name: 'Capital allocation', exact: true })).toBeVisible();
   await page.getByRole('textbox', { name: 'Search workspace' }).fill('Priya Sharma');
   await page.locator('.workspace-search-results').getByRole('button').first().click();
   await expect(page.getByRole('dialog')).toContainText('Priya Sharma');
@@ -134,8 +144,8 @@ test('empty dashboard and zero-count pipeline preserve the chosen status', async
     reconciliation: { balanced: true, holdings_match: true, journal_count: 0, issues: [] } };
   await page.route('**/api/v1/snapshot', route => route.fulfill({ json: empty }));
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your capital, in perspective.' })).toBeVisible();
-  await expect(page.getByText('No posted movements in this period')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+  await expect(page.getByText('No transactions in this period')).toBeVisible();
   await page.locator('.pipeline-statuses').getByRole('button', { name: /Shares allotted/ }).click();
   await expect(page.getByLabel('Filter status', { exact: true })).toHaveValue('Allotted');
   await expect(page.getByText('No applications found')).toBeVisible();
