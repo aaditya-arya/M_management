@@ -16,7 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import ledger, schemas as S
+from . import ledger, schemas as S, ipo_import
 from .models import (SessionLocal, User, Participant, IPO, Application, ProfitAgreement, Investment,
                      Trade, Attachment, Notification, SessionToken, Journal, CapitalAccount,
                      AuditLog, AttachmentContent, initialize, now, uid)
@@ -272,6 +272,14 @@ def add_account(data: S.AccountInput, user=Depends(admin), db: Session = Depends
     db.flush()
     ledger.audit(db, user, 'Participant login created', account.id, {'participant_id': p.id, 'email': account.email})
     return {'id': account.id, 'email': account.email}
+
+
+@app.post('/api/v1/ipos/import-preview')
+def import_ipo_preview(data: S.IPOImportInput, user=Depends(admin)):
+    try:
+        return ipo_import.preview(data.url)
+    except ipo_import.ImportFailure as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.post('/api/v1/ipos', status_code=201)

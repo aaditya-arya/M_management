@@ -12,6 +12,10 @@ Use the sidebar to switch screens; on a phone, use the **Go to page** selector a
 
 Create participant profiles under People. Record the IPO's official dates, lot size and price band under IPOs; cite the source in its notes/URL. Current IPO status is manually maintained, not represented as a live feed. Demo issues are all fictional.
 
+In **Add record → IPO issue**, paste an IPOji detail-page link into **IPOji page link**, then select **Fill from link** (or press Enter). The form fills company, category, dates, price band, shares per lot and registrar where the source provides them. Review the imported values and suggested issue status, correct anything needed, then select **Save record**. Fetching alone creates no record. Missing information stays blank, and an unavailable source leaves manual entry usable. The source link and fetch timestamp are retained in the saved issue's URL/notes. The importer currently supports IPOji detail pages; it does not fetch account information or apply for an issue.
+
+No exchange symbol is required; a short display label is generated automatically. IPO dates start blank for manual entry. Type dates as **DD/MM/YYYY**, or use the calendar button to switch to a date picker. The keyboard button switches back to typing. Invalid dates are rejected, and the saved dates must remain chronological.
+
 Use **Add record → Capital movement** to record opening/additional capital, then verified advances to each participant. The transfer needs a reference. Contributions belong to the capital provider; choose no participant for those. Advances and returns require a participant. Link an application when a movement is specifically attributable to it; general participant advances can remain unlinked.
 
 ## Application and professional review

@@ -29,9 +29,13 @@ class PersonInput(Strict):
     status: Literal['Active', 'Inactive'] = 'Active'
 
 
+class IPOImportInput(Strict):
+    url: str = Field(min_length=1, max_length=2048)
+
+
 class IPOInput(Strict):
     company: str = Field(min_length=2, max_length=150)
-    symbol: str = Field(default='IPO', max_length=12)
+    symbol: str = Field(default='', max_length=12)
     category: Literal['Mainboard', 'SME'] = 'Mainboard'
     open_date: date
     close_date: date
@@ -47,6 +51,8 @@ class IPOInput(Strict):
 
     @model_validator(mode='after')
     def validate_dates(self):
+        if not self.symbol:
+            self.symbol = self.company.split()[0][:12].upper()
         if not self.open_date <= self.close_date <= self.allotment_date <= self.listing_date:
             raise ValueError('Opening, closing, allotment and listing dates must be chronological')
         if not Decimal(0) < Decimal(self.price_low) <= Decimal(self.price):

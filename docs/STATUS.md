@@ -1,5 +1,12 @@
 # Delivery status — 4 December 2026
 
+## IPO setup from a source link
+
+- Added an administrator-only, read-only IPOji preview endpoint and a link-first IPO form. Imported company/category, dates, exact price-band amounts, shares per lot and registrar remain editable; the source URL and fetch timestamp are preserved on save. Missing fields stay blank. Unsupported/unavailable pages keep manual entry available.
+- IPO setup no longer asks for an exchange symbol. The API generates a short display label when omitted or blank, and existing labels remain compatible. IPO dates support direct DD/MM/YYYY typing and a calendar mode, without defaulting unknown dates to today.
+- Fetching is limited to canonical HTTPS IPOji detail pages, with no redirects or forwarded session credentials, bounded response size/time, and explicit source review before persistence. Accounting and application-review gates are unchanged.
+- Validation: production build; backend suite **74 passed, 2 PostgreSQL-only skipped**; **8 browser checks passed** covering imports, missing/error states, date edits, symbol-free save and existing button/menu interactions. The actual Matangi Rubber link filled the local demo form without saving, and a second live SME detail page also parsed successfully. This update changes the website and shared API; the native Android package remains 0.3.3.
+
 ## Workflow navigation update
 
 - Added a nine-step administrator workflow guide and a separate three-step read-only participant guide, with source-screen links, Previous/Next controls and retained step selection when returning from a screen.

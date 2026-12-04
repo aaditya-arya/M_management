@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, LoaderCircle, ShieldCheck, Info } from 'lucide-react';
 import { api, today, inr } from './api';
+import { EditableDate } from './EditableDate';
+import './ipo-import.css';
 import type { Row, Snapshot } from './api';
 
 type Field={name:string;label:string;type?:string;options?:{value:string;label:string}[];value?:string;required?:boolean;hint?:string;min?:string;max?:string;step?:string;placeholder?:string};
@@ -37,14 +39,14 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
     title=r.id?'Edit participant':'Add a participant';path='/people'+(r.id?'/'+r.id:'');method=r.id?'PATCH':'POST';
     fields=[{name:'name',label:'Full name',value:r.name},{name:'phone',label:'Phone number',required:false,value:r.phone},{name:'status',label:'Profile status',options:options(['Active','Inactive']),value:r.status||'Active'},{name:'notes',label:'Internal notes',type:'textarea',required:false,value:r.notes}];
   } else if(kind==='ipo') {
-    title=r.id?'Edit IPO':'Add an IPO';description='Enter verified issue information. There is no live market feed.';path='/ipos'+(r.id?'/'+r.id:'');method=r.id?'PATCH':'POST';
-    fields=[{name:'company',label:'Company name',value:r.company},{name:'symbol',label:'Short label / symbol',value:r.symbol||''},
-      {name:'category',label:'Issue category',options:options(['Mainboard','SME']),value:r.category||'Mainboard'},
-      ...['open_date','close_date','allotment_date','listing_date'].map(name=>({name,label:{open_date:'Opening date',close_date:'Closing date',allotment_date:'Allotment date',listing_date:'Listing date'}[name]!,type:'date',value:r[name]||today()})),
+    title=r.id?'Edit IPO':'Add an IPO';description='Paste an IPOji link to fill the details, or enter them yourself. Review before saving.';path='/ipos'+(r.id?'/'+r.id:'');method=r.id?'PATCH':'POST';
+    fields=[{name:'company',label:'Company name',value:r.company},
+      {name:'category',label:'Issue category',options:options(['','Mainboard','SME']).map(o=>o.value?o:option('','Select issue category')),value:r.category||'Mainboard'},
+      ...['open_date','close_date','allotment_date','listing_date'].map(name=>({name,label:{open_date:'Opening date',close_date:'Closing date',allotment_date:'Allotment date',listing_date:'Listing date'}[name]!,type:'date',value:r[name]||'',hint:'Type DD/MM/YYYY or use the calendar button.'})),
       {name:'price_low',label:'Lower issue price (₹)',type:'number',step:'0.01',min:'0.01',value:r.price_low},{name:'price',label:'Upper issue price (₹)',type:'number',step:'0.01',min:'0.01',value:r.price},
       {name:'lot_size',label:'Shares per lot',type:'number',step:'1',min:'1',value:r.lot_size?.toString()},
       {name:'status',label:'Issue status',options:options(['Upcoming','Open','Closed','Allotment Pending','Allotted','Listed','Completed']),value:r.status||'Upcoming'},
-      {name:'registrar',label:'Registrar',required:false,value:r.registrar},{name:'official_url',label:'Official issue URL (HTTPS)',type:'url',required:false,value:r.official_url},
+      {name:'registrar',label:'Registrar',required:false,value:r.registrar},{name:'official_url',label:'Source / official URL (HTTPS)',type:'url',required:false,value:r.official_url},
       {name:'notes',label:'Notes / data source',type:'textarea',required:false,value:r.notes}];
   } else if(kind==='application') {
     title='Register application';description='Starts in Draft. The funding and ownership arrangement requires a recorded professional review.';path='/applications';
@@ -101,12 +103,23 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
     fields=[{name:'participant_id',label:'Participant',options:people,value:r.id},{name:'email',label:'Email address',type:'email'},{name:'password',label:'Initial password (8+ characters)',type:'password'}];
   }
   const [values,setValues]=useState<Row>(()=>Object.fromEntries(fields.map(f=>[f.name,f.value??(f.type==='checkbox'?false:f.options?.[0]?.value??'')])));
+  const [importUrl,setImportUrl]=useState(''),[importing,setImporting]=useState(false),[importError,setImportError]=useState(''),[importResult,setImportResult]=useState<Row|null>(null);
+  async function importIpo(){
+    setImporting(true);setImportError('');setImportResult(null);
+    try{
+      const result=await api('/ipos/import-preview',{url:importUrl});
+      const imported:Row=Object.fromEntries(['company','category','open_date','close_date','allotment_date','listing_date','price_low','price','lot_size','registrar'].map(key=>[key,result.fields[key]??'']));
+      setValues(previous=>({...previous,...imported,status:result.fields.status||'Upcoming',official_url:result.source_url,notes:[String(previous.notes||'').split('\n').filter(line=>!/^Imported from https:\/\/www\.ipoji\.com\/ipo\/[a-z0-9-]+ on /.test(line)).join('\n'),`Imported from ${result.source_url} on ${result.fetched_at}. Review against the source before saving.`].filter(Boolean).join('\n')}));
+      setImportResult(result);
+    }catch(error){setImportError((error as Error).message);}finally{setImporting(false);}
+  }
   const [key]=useState(()=>crypto.randomUUID());
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   async function submit(e:React.FormEvent){
-    e.preventDefault();setError('');setBusy(true);
+    e.preventDefault();if(busy||importing)return;setError('');setBusy(true);
     try{
       const body:Row={...values};
+      if(kind==='ipo')body.symbol=r.symbol||'';
       fields.filter(f=>f.type==='confirmation').forEach(f=>{body[f.name]=true;});
       for(const f of fields){if(f.type==='number' && ['lot_size','lots','quantity'].includes(f.name))body[f.name]=Number(body[f.name]);}
       if(kind==='application'){
@@ -120,5 +133,5 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
       await api(path,body,method); await onDone();onClose();
     }catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
-  return <Dialog title={title} subtitle={description} onClose={onClose} dismissible={!busy}><form onSubmit={submit} className="entry-form" aria-busy={busy}><div className="form-fields">{fields.filter(f=>f.type!=='confirmation').map(f=><label className={f.type==='textarea'||f.type==='checkbox'?'full':''} key={f.name}><span>{f.label}{f.required===false&&<small> Optional</small>}</span>{f.options?<select disabled={busy} name={f.name} required={f.required!==false} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}>{f.options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:f.type==='textarea'?<textarea disabled={busy} placeholder={placeholder(f)} name={f.name} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}/>:<input disabled={busy} placeholder={placeholder(f)} name={f.name} type={f.type||'text'} required={f.required!==false} min={f.min} max={f.max} step={f.step} minLength={f.type==='password'?8:undefined} maxLength={f.type==='textarea'?5000:250} checked={f.type==='checkbox'?Boolean(values[f.name]):undefined} value={f.type==='checkbox'?undefined:values[f.name]} onChange={e=>setValues({...values,[f.name]:f.type==='checkbox'?e.target.checked:e.target.value})}/>} {f.hint&&<small className="hint">{f.hint}</small>}</label>)}</div>{error&&<div className="error" role="alert"><Info size={18}/>{error}</div>}{fields.filter(f=>f.type==='confirmation').map(f=><p className="save-confirmation" key={f.name}>By saving, you confirm: {f.label.replace(/^I have verified /,'').replace(/^The /,'the ')}.</p>)}<footer><span><ShieldCheck size={15}/> Audited on save</span><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Cancel</button><button className="button primary" disabled={busy}>{busy?<LoaderCircle className="spin" size={16}/>:null}{busy?'Saving…':fields.some(f=>f.type==='confirmation')?'Confirm and save':'Save record'}</button></footer></form></Dialog>;
+  return <Dialog title={title} subtitle={description} onClose={onClose} dismissible={!busy&&!importing}><form onSubmit={submit} className="entry-form" aria-busy={busy||importing}>{kind==='ipo'&&<section className="ipo-import" aria-label="Import IPO details"><h3>Start with an IPOji link</h3><p>Fill the issue details without looking up each field. Nothing is saved until you select Save record.</p><label>IPOji page link<input type="url" value={importUrl} disabled={busy||importing} placeholder="https://www.ipoji.com/ipo/company-ipo" onChange={event=>setImportUrl(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(importUrl.trim()&&!busy&&!importing)importIpo();}}}/></label><button type="button" className="button secondary" disabled={busy||importing||!importUrl.trim()} onClick={importIpo}>{importing&&<LoaderCircle className="spin" size={16}/>} {importing?'Fetching details...':'Fill from link'}</button>{importError&&<div className="error" role="alert">{importError}</div>}{importResult&&<div className="import-result" role="status"><p><strong>Details filled. Review and edit below.</strong> <a href={importResult.source_url} target="_blank" rel="noreferrer">View source</a></p>{importResult.warnings.map((warning:string)=><p key={warning}>{warning}</p>)}{importResult.missing_fields.length>0&&<p>Not available from the source: {importResult.missing_fields.map((name:string)=>fields.find(field=>field.name===name)?.label||name).join(', ')}. Please enter these below.</p>}</div>}</section>}<div className="form-fields">{fields.filter(f=>f.type!=='confirmation').map(f=><label className={f.type==='textarea'||f.type==='checkbox'?'full':''} key={f.name}><span>{f.label}{f.required===false&&<small> Optional</small>}</span>{kind==='ipo'&&f.type==='date'?<EditableDate name={f.name} label={f.label} value={values[f.name]} disabled={busy||importing} onChange={value=>setValues(previous=>({...previous,[f.name]:value}))}/>:f.options?<select disabled={busy||importing} name={f.name} required={f.required!==false} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}>{f.options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:f.type==='textarea'?<textarea disabled={busy||importing} placeholder={placeholder(f)} name={f.name} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}/>:<input disabled={busy||importing} placeholder={placeholder(f)} name={f.name} type={f.type||'text'} required={f.required!==false} min={f.min} max={f.max} step={f.step} minLength={f.type==='password'?8:undefined} maxLength={f.type==='textarea'?5000:250} checked={f.type==='checkbox'?Boolean(values[f.name]):undefined} value={f.type==='checkbox'?undefined:values[f.name]} onChange={e=>setValues({...values,[f.name]:f.type==='checkbox'?e.target.checked:e.target.value})}/>} {f.hint&&<small className="hint">{f.hint}</small>}</label>)}</div>{kind==='ipo'&&<p className="ipo-source-note">A short display label is generated automatically. You do not need the exchange symbol.</p>}{error&&<div className="error" role="alert"><Info size={18}/>{error}</div>}{fields.filter(f=>f.type==='confirmation').map(f=><p className="save-confirmation" key={f.name}>By saving, you confirm: {f.label.replace(/^I have verified /,'').replace(/^The /,'the ')}.</p>)}<footer><span><ShieldCheck size={15}/> Audited on save</span><button type="button" className="button secondary" disabled={busy||importing} onClick={onClose}>Cancel</button><button className="button primary" disabled={busy||importing}>{busy?<LoaderCircle className="spin" size={16}/>:null}{busy?'Saving…':fields.some(f=>f.type==='confirmation')?'Confirm and save':'Save record'}</button></footer></form></Dialog>;
 }
