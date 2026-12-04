@@ -103,6 +103,10 @@ def test_preview_is_admin_only_read_only_and_save_does_not_require_a_symbol(env,
     assert saved.json()['symbol'] == 'MATANGI'
     fields['symbol'] = ''
     assert client.post('/api/v1/ipos', json=fields).status_code == 201
+    fields['company'] = 'ß' * 15
+    label = client.post('/api/v1/ipos', json=fields)
+    assert label.status_code == 201, label.text
+    assert len(label.json()['symbol']) == 12
     client.post('/api/v1/auth/logout', json={})
     assert client.post('/api/v1/ipos/import-preview', json={'url': URL}).status_code == 401
     client.post('/api/v1/auth/login', json={'email': 'person@test.local', 'password': 'SecureTest!123'})

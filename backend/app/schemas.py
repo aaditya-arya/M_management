@@ -52,7 +52,7 @@ class IPOInput(Strict):
     @model_validator(mode='after')
     def validate_dates(self):
         if not self.symbol:
-            self.symbol = self.company.split()[0][:12].upper()
+            self.symbol = self.company.split()[0].upper()[:12]
         if not self.open_date <= self.close_date <= self.allotment_date <= self.listing_date:
             raise ValueError('Opening, closing, allotment and listing dates must be chronological')
         if not Decimal(0) < Decimal(self.price_low) <= Decimal(self.price):
