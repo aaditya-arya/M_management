@@ -1,4 +1,10 @@
-# Delivery status — 3 December 2026
+# Delivery status — 4 December 2026
+
+## Workflow navigation update
+
+- Added a nine-step administrator workflow guide and a separate three-step read-only participant guide, with source-screen links, Previous/Next controls and retained step selection when returning from a screen.
+- Added a labelled mobile page selector, visible help entry points, addressable screen URLs, browser Back/Forward support and heading focus after navigation.
+- Validation: production TypeScript/Vite build; six existing exact-paise unit checks; four workflow browser scenarios; two existing button/menu interaction scenarios; responsive traversal of eleven screens at eight viewport sizes. The combined browser run timed out taking the final dashboard screenshot; the responsive test passed in isolation on rerun. No accounting operations or native Android code changed in this update.
 
 This is a runnable implementation with a tested accounting backend, an interactive web application and a compiled native Android companion. It is ready for local evaluation with labelled demo data. It has not been represented as a production-certified financial platform.
 

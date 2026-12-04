@@ -1,0 +1,28 @@
+.workflow-intro { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 24px; }
+.workflow-intro > svg { flex-shrink: 0; color: var(--green); margin-top: 3px; }
+.workflow-intro p { color: var(--muted); margin-top: 8px; max-width: 720px; }
+.workflow-layout { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.workflow-steps ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.workflow-steps button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid transparent; border-radius: 12px; text-align: left; color: var(--muted); min-height: 48px; }
+.workflow-steps button > span { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); }
+.workflow-steps button[aria-current=step] { background: var(--surface); color: var(--text); border-color: var(--border); font-weight: 650; }
+.workflow-steps button[aria-current=step] > span { background: var(--lime); color: var(--ink); border-color: transparent; }
+.workflow-detail { padding: 28px; overflow-wrap: anywhere; }
+.workflow-detail h2 { margin: 10px 0 14px; }
+.workflow-path { color: var(--green); font-weight: 550; }
+.workflow-detail ol { padding-left: 22px; line-height: 1.8; margin: 22px 0; }
+.workflow-detail li + li { margin-top: 14px; }
+.workflow-note { border-left: 3px solid var(--lime); background: var(--surface-alt); padding: 14px 16px; margin-bottom: 24px; }
+.workflow-paging { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
+.topbar .topbar-actions > .icon-button[aria-label="Open workflow guide"] { display: inline-flex; }
+.mobile-page-navigation { display: none; }
+@media (max-width: 900px) {
+  .mobile-page-navigation { display: flex; gap: 6px; margin-bottom: 20px; color: var(--muted); font-size: .8rem; }
+  .mobile-page-navigation select { min-height: 44px; color: var(--text); }
+  .workflow-layout { grid-template-columns: 1fr; gap: 18px; }
+  .workflow-steps ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .workflow-steps button { height: 100%; font-size: .8rem; padding: 9px 6px; gap: 6px; }
+  .workflow-steps button > span { width: 22px; height: 22px; }
+  .workflow-detail { padding: 20px; }
+}
+@media (max-width: 400px) { .workflow-steps ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

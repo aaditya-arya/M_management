@@ -1,5 +1,13 @@
 # Using Ledger
 
+## Navigate the workspace
+
+After signing in, select **How to use** beside the page heading, **Workflow guide** in the desktop sidebar, or the **?** icon in the top bar on a phone. You can also open `/#workflow-guide` directly. The guide has numbered steps, Previous/Next controls and an **Open** button for the relevant screen. Returning to the guide keeps your selected step during the session. These are instructions, not completion indicators.
+
+Follow this order: **People and issue setup → Capital and advances → Application and agreements → Professional review and mandate → Allotment and capital returns → Sale and bank receipt → Profit settlement → Reconciliation → Reports**. Participant logins see a shorter guide for reviewing their own records and statements.
+
+Use the sidebar to switch screens; on a phone, use the **Go to page** selector above the heading to see every screen name. Browser Back/Forward returns between screens, and refreshing keeps the selected screen. Opening an application row shows its details and the actions currently allowed by its status and review. Use the dialog's close button or Escape to return to the list.
+
 ## Start with the source records
 
 Create participant profiles under People. Record the IPO's official dates, lot size and price band under IPOs; cite the source in its notes/URL. Current IPO status is manually maintained, not represented as a live feed. Demo issues are all fictional.
