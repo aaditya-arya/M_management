@@ -25,6 +25,11 @@ summaries; they are not debit/credit cards or bank/payment integrations.
   toggles the sidebar and remembers its state after refresh.
 - Page and dashboard labels use short screen names. Repeated captions are removed;
   accounting definitions remain available through the metric help controls.
+- Applications starts with one IPO's applicants and outcomes together. Group setup
+  shares common inputs, generates application references and requires explicit
+  agreement/ownership confirmation. Shared review, no-allotment results and bank
+  releases each save all selected records atomically with individual audits.
+  Notes and historical sale-date edits sit under expandable details.
 - The capital overview switches between realized returns and posted cash flow;
   chart periods change the plotted source months. The full current capital
   position remains visible alongside the plot.

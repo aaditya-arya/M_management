@@ -16,7 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import ledger, schemas as S, ipo_import
+from . import ledger, schemas as S, ipo_import, application_groups
 from .models import (SessionLocal, User, Participant, IPO, Application, ProfitAgreement, Investment,
                      Trade, Attachment, Notification, SessionToken, Journal, CapitalAccount,
                      AuditLog, AttachmentContent, initialize, now, uid)
@@ -310,6 +310,16 @@ def edit_ipo(ipo_id: str, data: S.IPOInput, user=Depends(admin), db: Session = D
 @app.post('/api/v1/applications', status_code=201)
 def add_application(data: S.ApplicationInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     return serialize(ledger.application(db, user, data))
+
+
+@app.post('/api/v1/application-groups/register', status_code=201)
+def register_application_group(data: S.ApplicationBatchInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
+    return [serialize(a) for a in application_groups.register(db, user, data)]
+
+
+@app.post('/api/v1/application-groups/update')
+def update_application_group(data: S.ApplicationGroupUpdate, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
+    return [serialize(a) for a in application_groups.update(db, user, data)]
 
 
 @app.post('/api/v1/applications/{app_id}/review')

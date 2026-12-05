@@ -5,7 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from fastapi import HTTPException
 from sqlalchemy import select, func, update
 from .models import (Application, AuditLog, Investment, Journal, LedgerAccount, LedgerEntry,
-                     Participant, IPO, ProfitAgreement, ProfitAllocation, Settlement, Trade, now)
+                     Participant, IPO, ProfitAgreement, ProfitAllocation, Settlement, Trade, now, uid)
 
 
 def fail(message, code=422):
@@ -141,7 +141,7 @@ def application(db, user, data):
         fail('Application value is above the supported limit')
     a = Application(ipo_id=ipo.id, participant_id=data.participant_id, holder_id=data.holder_id,
                     beneficial_owner_id=data.beneficial_owner_id, capital_provider_id=user.id,
-                    reference=data.reference, applied_date=data.applied_date, category=data.category,
+                    reference=data.reference or 'APP-' + uid().replace('-', '').upper(), applied_date=data.applied_date, category=data.category,
                     lots=data.lots, bid_paise=bid, amount_paise=amount, notes=data.notes)
     db.add(a)
     db.flush()
@@ -149,7 +149,7 @@ def application(db, user, data):
                            owner_bps=data.owner_bps, loss_participant_bps=data.loss_participant_bps,
                            effective_date=data.effective_date, reference=data.agreement_reference,
                            loss_reference=data.loss_reference))
-    audit(db, user, 'Application registered', a.id, data.model_dump())
+    audit(db, user, 'Application registered', a.id, {**data.model_dump(), 'reference': a.reference})
     return a
 
 

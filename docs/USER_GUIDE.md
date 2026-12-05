@@ -22,17 +22,19 @@ Use **Add record → Capital movement** to record opening/additional capital, th
 
 ## Application and professional review
 
-Register an application with a unique reference, IPO, applicant, securities holder, beneficial owner, lots and bid. Those roles are separate fields; selecting the same person is an explicit choice. The signed profit agreement records participant/provider percentages totalling 100%, an effective date and a reference. Record a separate loss share and loss-agreement reference. A zero participant loss share explicitly places the loss on the provider. Agreements are frozen at registration.
+Open **Applications → Choose IPO → Add applicants**. Select everyone who applied, check the prefilled lot count, price and application date, and enter common profit/loss arrangements once. Confirm each selected person is the applicant, securities holder and beneficial owner and that the same agreements cover everyone selected. Save once for the group. Application references are generated automatically; the server saves separate records and frozen agreements for each person atomically. Already registered people are excluded. Use **Add individually** when ownership or agreements differ.
 
-The application begins in Draft. Open its detail view, select **Record review**, and enter the professional's decision, reference and date covering the funding/ownership/profit/loss arrangement. Approval enables submission and subsequent status updates. This record is not a system-generated legal opinion.
+Applications begin in Draft. Select their checkboxes and choose **Record review** to record one genuine professional approval covering the selected arrangements, with its reference and date. The system never generates an approval. Individual review decisions remain available through **Details**. Existing agreements and reviews after submission cannot be rewritten through group actions.
 
-Move through Submitted, Mandate Pending, Block Confirmed and Allotment Pending as evidence becomes available. A confirmed mandate block must match the bid amount; discrepancies require correction before confirmation. These status changes do not debit bank cash.
+For ongoing or successful applications, individual Details still supports submission and mandate updates. A confirmed mandate block must match the bid amount. A verified no-allotment result can be recorded directly after review without inventing intermediate submission or block records.
 
 ## Allotment and capital returns
 
-Record Not Allotted or Rejected as appropriate, or select **Confirm allotment** and record actual shares, verified acquisition debit and purchase charges. A positive confirmed allotment creates a holding and reduces the participant's outstanding advance by cost. It does not move administrator cash a second time.
+For zero allotments, choose **Nobody allotted**, check the names, confirm the result and **Save for everyone**. For a mixed result, select only the people who received no shares and choose **Not allotted**. All selected outcomes and individual audits commit together; an invalid selection leaves everyone unchanged. **Got shares** opens the verified positive-allotment form for a reviewed application with its mandate block recorded. This creates a holding and reduces the participant's outstanding advance by cost; it does not debit administrator cash twice.
 
-Record a mandate unblock separately. It reports funds released in the participant's account and does **not** reduce the advance. Only **Capital movement → Unused Funds Returned / Capital Returned**, after an actual verified administrator receipt, reduces advances and increases administrator cash. The return cannot exceed the outstanding advance.
+Select applications with a released bank block and choose **Money unblocked** to record release together. This does **not** reduce the advance or record money received by you. Only **Capital movement → Unused Funds Returned / Capital Returned**, after an actual verified administrator receipt, reduces advances and increases administrator cash. The return cannot exceed the outstanding advance.
+
+Optional notes are under **More details**. Sale entry defaults **Sold on** to today, with the date shown in a compact expandable line so historical sales can still use their real date.
 
 Attach PDF/PNG/JPEG evidence from an application's detail view. Evidence downloads require access to that application. Avoid sensitive credentials in all notes and attachments.
 

@@ -73,6 +73,7 @@ test('responsive dashboard stays usable on phone',async({page})=>{
   expect(overflow).toBe(false);
   await page.screenshot({path:'artifacts/dashboard-mobile.png',fullPage:true});
   await page.locator('.sidebar').getByRole('button',{name:'Applications',exact:true}).click();
+  await page.getByText(/^Individual application records/).click();
   await page.locator('tbody tr').first().click();
   await expect(page.getByRole('dialog')).toContainText('Applicant');
 });

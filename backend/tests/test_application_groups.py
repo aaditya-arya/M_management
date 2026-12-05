@@ -1,0 +1,127 @@
+import uuid
+
+import pytest
+from sqlalchemy import select, func
+
+from backend.app.models import Application, AuditLog, ProfitAgreement
+from backend.tests.test_workflows import env, snap
+
+
+def registration(e, **changes):
+    base = {'ipo_id': e['ipo']['id'], 'applied_date': '2026-01-03', 'lots': 2, 'bid': '100',
+            'participant_bps': 4000, 'owner_bps': 6000, 'loss_participant_bps': 0,
+            'agreement_reference': 'SIGNED-PROFIT', 'loss_reference': 'SIGNED-LOSS', 'effective_date': '2026-01-01'}
+    return {'request_id': str(uuid.uuid4()), 'applications': [
+        {**base, 'participant_id': person, 'holder_id': person, 'beneficial_owner_id': person, **changes}
+        for person in (e['pid'], e['other'])]}
+
+
+def update(e, apps, action='not_allotted', **changes):
+    return {'request_id': str(uuid.uuid4()), 'ipo_id': e['ipo']['id'],
+            'application_ids': [a['id'] for a in apps], 'action': action, 'date': '2026-01-10',
+            'confirmed': True, **changes}
+
+
+def test_group_registration_generates_references_and_retry_preserves_frozen_agreements(env):
+    body = registration(env)
+    apps = env['post']('/application-groups/register', body)
+    assert len({a['reference'] for a in apps}) == 2
+    assert all(a['reference'].startswith('APP-') and a['status'] == 'Draft' for a in apps)
+    assert all(a['amount'] == '2000.00' for a in apps)
+    before = snap(env)
+    assert env['post']('/application-groups/register', body) == apps
+    assert snap(env)['activity'] == before['activity']
+    with env['factory']() as db:
+        agreements = db.scalars(select(ProfitAgreement)).all()
+        assert len(agreements) == 2
+        assert all(g.reference == 'SIGNED-PROFIT' and g.loss_reference == 'SIGNED-LOSS'
+                   and g.participant_bps == 4000 and g.loss_participant_bps == 0 for g in agreements)
+    body['applications'][0]['lots'] = 3
+    env['post']('/application-groups/register', body, 409)
+    env['post']('/application-groups/register', registration(env), 409)
+
+
+def test_group_registration_rolls_back_every_application_and_audit_on_late_error(env):
+    body = registration(env)
+    body['applications'][1]['bid'] = '101'
+    before = snap(env)
+    env['post']('/application-groups/register', body, 422)
+    after = snap(env)
+    assert after['applications'] == before['applications']
+    assert after['activity'] == before['activity']
+    with env['factory']() as db:
+        assert db.scalar(select(func.count()).select_from(ProfitAgreement)) == 0
+
+
+def test_review_then_zero_results_needs_no_fictional_mandate_or_cash_movement(env):
+    apps = env['post']('/application-groups/register', registration(env))
+    before = snap(env)
+    env['post']('/application-groups/update', update(env, apps), 409)
+    env['post']('/application-groups/update', update(env, apps, 'review', reference='Professional approval 123'), 200)
+    body = update(env, apps)
+    results = env['post']('/application-groups/update', body, 200)
+    assert all(a['status'] == 'Not Allotted' and not a['block_confirmed'] and not a['unblocked'] for a in results)
+    assert all(a['allotted_qty'] == 0 and a['debit'] == '0.00' for a in results)
+    after = snap(env)
+    assert after['journals'] == before['journals']
+    assert after['agreements'] == before['agreements']
+    assert not after['investments']
+    assert after['kpis']['cash'] == before['kpis']['cash']
+    assert after['kpis']['advances'] == before['kpis']['advances']
+    assert env['post']('/application-groups/update', body, 200) == results
+    assert snap(env)['activity'] == after['activity']
+
+
+@pytest.mark.parametrize('change', [
+    {'confirmed': False}, {'date': '2026-01-02'}, {'date': '2099-01-01'},
+    {'application_ids': ['missing']}, {'ipo_id': 'missing'},
+])
+def test_group_result_rejects_invalid_confirmation_dates_and_scope(env, change):
+    apps = [env['app'](), env['app'](person=env['other'])]
+    before = snap(env)
+    response = env['client'].post('/api/v1/application-groups/update', json=update(env, apps, **change))
+    assert response.status_code in (404, 422)
+    after = snap(env)
+    assert after['applications'] == before['applications'] and after['activity'] == before['activity']
+
+
+def test_shared_review_is_explicit_and_cannot_rewrite_a_submitted_review(env):
+    draft = env['app'](approved=False)
+    submitted = env['app'](person=env['other'])
+    before = snap(env)
+    env['post']('/application-groups/update', update(env, [draft], 'review'), 422)
+    env['post']('/application-groups/update', update(env, [draft, submitted], 'review', reference='Reviewed by professional'), 409)
+    assert snap(env)['applications'] == before['applications']
+    assert snap(env)['activity'] == before['activity']
+
+
+def test_unblock_is_separate_atomic_and_never_posts_a_return(env):
+    apps = [env['app'](), env['app'](person=env['other'])]
+    env['post']('/application-groups/update', update(env, apps), 200)
+    before = snap(env)
+    body = update(env, apps, 'unblock')
+    result = env['post']('/application-groups/update', body, 200)
+    assert all(a['unblocked'] and a['blocked'] == '0.00' for a in result)
+    after = snap(env)
+    assert after['kpis']['blocked'] == '0.00'
+    assert after['kpis']['cash'] == before['kpis']['cash'] and after['kpis']['advances'] == before['kpis']['advances']
+    assert after['journals'] == before['journals']
+    assert env['post']('/application-groups/update', body, 200) == result
+    env['post']('/application-groups/update', update(env, apps, 'unblock'), 409)
+
+
+def test_single_application_reference_is_optional_and_explicit_references_still_work(env):
+    body = registration(env)['applications'][0]
+    result = env['post']('/applications', body)
+    assert result['reference'].startswith('APP-')
+    result = env['post']('/applications', {**body, 'reference': 'BROKER-REAL-123'})
+    assert result['reference'] == 'BROKER-REAL-123'
+
+
+def test_group_endpoints_are_admin_only(env):
+    client = env['client']
+    client.post('/api/v1/auth/logout', json={})
+    assert client.post('/api/v1/application-groups/register', json=registration(env)).status_code == 401
+    client.post('/api/v1/auth/login', json={'email': 'person@test.local', 'password': 'SecureTest!123'})
+    assert client.post('/api/v1/application-groups/register', json=registration(env)).status_code == 403
+    assert client.post('/api/v1/application-groups/update', json=update(env, [])).status_code == 403

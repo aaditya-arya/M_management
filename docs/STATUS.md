@@ -1,5 +1,12 @@
 # Delivery status — 5 December 2026
 
+## IPO applicants and results together
+
+- Applications now opens an IPO-level applicant view. Select people and enter shared lots, price and profit/loss arrangements once; application references are generated automatically. Different ownership/agreements retain the individual form, and existing records remain available in a collapsed register.
+- Added Nobody allotted, selected-person Not allotted, shared professional approval and Money unblocked actions. A verified zero-allotment result can be recorded directly after approval without fabricating submission or mandate history. Each group operation and its per-person audits commit atomically and support safe retries; review and participant access gates remain enforced.
+- Optional notes are behind More details. Sale dates default to today under a compact Sold on line and remain editable for historical sales. Money unblocked remains separate from actual funds returned.
+- Validation: production TypeScript/Vite build, six web money-calculation checks, backend suite **86 passed / 2 PostgreSQL-only skipped**, and **40 browser scenarios passed across runs** (39 in the full run plus the download check on targeted rerun after a release-metadata loading timeout). Group setup, actual shared review/result saves, phone layout and ownership exceptions were exercised with fictional local data; desktop and phone screenshots were inspected. No native Android changes.
+
 ## Edge-to-edge web workspace
 
 - Removed the outer workspace margin, border, shadow and rounded corners at every breakpoint. The authenticated web app fills the browser viewport while retaining independent record/navigation scrolling.

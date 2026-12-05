@@ -1,0 +1,43 @@
+.ipo-workspace { padding: 24px; margin-bottom: 20px; min-width: 0; }
+.ipo-workspace-heading, .ipo-group-actions, .ipo-picker-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ipo-workspace-heading label { display: grid; gap: 8px; flex: 1; max-width: 520px; min-width: min(100%, 180px); }
+.ipo-workspace-heading select { width: 100%; }
+.ipo-workspace-counts { display: flex; flex-wrap: wrap; gap: 16px 24px; margin: 24px 0; color: var(--muted); }
+.ipo-workspace-counts strong { color: var(--text); }
+.ipo-group-actions { padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.ipo-group-actions > div, .ipo-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ipo-check { display: flex !important; flex-direction: row; align-items: center; gap: 10px; margin: 0; line-height: 1.5; }
+.ipo-check input[type="checkbox"] { appearance: auto; flex-shrink: 0; width: 20px; height: 20px; min-height: 20px; padding: 0; accent-color: var(--green); box-shadow: none; }
+.ipo-applicant { display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(100px, .8fr) minmax(120px, 1fr) auto; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--border); }
+.ipo-applicant:last-child { border-bottom: 0; }
+.ipo-applicant > span { color: var(--muted); font-size: .875rem; }
+.ipo-result small { display: block; padding-top: 4px; }
+.ipo-group-body { padding: 24px; display: grid; gap: 18px; }
+.ipo-group-body fieldset { min-width: 0; padding: 0; margin: 0; border: 0; display: grid; gap: 20px; }
+.entry-form.ipo-group-form .form-fields { padding: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ipo-group-body fieldset > * { min-width: 0; max-width: 100%; }
+.ipo-group-body .text-button { white-space: normal; text-align: left; }
+.entry-form.ipo-group-form label.ipo-check { flex-direction: row; }
+.ipo-people-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-height: 220px; overflow-y: auto; padding: 4px; }
+.ipo-people-picker label { overflow-wrap: anywhere; }
+.ipo-shared-agreement { display: grid; gap: 16px; border-top: 1px solid var(--border); padding-top: 20px; }
+.ipo-shared-agreement h3 { font-size: 1rem; margin: 0; }
+.ipo-entry-total { margin: 0; color: var(--muted); }
+.ipo-confirm { font-size: .875rem; align-items: flex-start; }
+.ipo-confirm-people { padding: 0; margin: 0; list-style: none; max-height: 240px; overflow-y: auto; }
+.ipo-confirm-people li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.ipo-confirm-people li span { color: var(--muted); }
+.ipo-review-needed { display: grid; gap: 12px; }
+.ipo-review-needed p { margin: 0; line-height: 1.6; }
+.ipo-group-form footer { flex-wrap: wrap; }
+.ipo-group-form footer > span { font-size: .75rem; max-width: none; }
+.application-records > summary { cursor: pointer; color: var(--muted); padding: 12px 0 20px; }
+.ipo-group-body > fieldset > label { display: grid; gap: 8px; }
+.ipo-row-actions button { min-height: 40px; }
+.form-more { margin: 0 24px 20px; padding: 16px 0; border-top: 1px solid var(--border); }
+.form-more summary { cursor: pointer; color: var(--muted); }
+.form-more > .form-fields { padding: 20px 0 0; }
+.ipo-group-body .form-more { margin: 0; }
+@media (max-width: 1050px) { .ipo-applicant { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }.ipo-row-actions { justify-content: flex-end; } }
+@media (max-width: 600px) { .ipo-workspace, .ipo-group-body { padding: 16px; }.ipo-workspace-heading > button { width: 100%; }.ipo-group-actions > div { width: 100%; }.ipo-group-actions .button { flex: 1 1 auto; white-space: normal; }.ipo-applicant { gap: 12px; }.ipo-applicant .ipo-check { align-items: flex-start; }.ipo-applicant .ipo-check strong { overflow-wrap: anywhere; }.ipo-people-picker { grid-template-columns: 1fr; }.ipo-group-form footer > span { flex-basis: 100%; }.form-more { margin-left: 16px; margin-right: 16px; } }
+@media (max-width: 600px) { .entry-form.ipo-group-form .form-fields { grid-template-columns: minmax(0, 1fr); } }

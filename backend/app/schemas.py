@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal
+from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 from .password_policy import MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH
 
@@ -67,7 +68,7 @@ class ApplicationInput(Strict):
     participant_id: str
     holder_id: str
     beneficial_owner_id: str
-    reference: Reference
+    reference: str = Field(default='', max_length=100)
     applied_date: date
     category: str = Field(default='Retail', max_length=40)
     lots: PositiveInt
@@ -82,11 +83,28 @@ class ApplicationInput(Strict):
 
     @model_validator(mode='after')
     def agreement_valid(self):
+        if self.reference and len(self.reference) < 3:
+            raise ValueError('Application reference must contain at least 3 characters')
         if self.participant_bps + self.owner_bps != 10000:
             raise ValueError('Profit percentages must total exactly 100%')
         if self.effective_date > self.applied_date:
             raise ValueError('Agreement must be effective on or before the application date')
         return self
+
+
+class ApplicationBatchInput(Strict):
+    request_id: UUID
+    applications: list[ApplicationInput] = Field(min_length=1, max_length=100)
+
+
+class ApplicationGroupUpdate(Strict):
+    request_id: UUID
+    ipo_id: str
+    application_ids: list[str] = Field(min_length=1, max_length=100)
+    action: Literal['not_allotted', 'review', 'unblock']
+    date: date
+    reference: str = Field(default='', max_length=250)
+    confirmed: bool
 
 
 class ReviewInput(Strict):
