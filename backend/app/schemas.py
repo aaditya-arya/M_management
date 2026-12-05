@@ -76,18 +76,24 @@ class ApplicationInput(Strict):
     participant_bps: Bps = 4000
     owner_bps: Bps = 6000
     loss_participant_bps: Bps = 0
-    agreement_reference: Reference
-    loss_reference: Reference
-    effective_date: date
+    agreement_reference: Reference | None = None
+    loss_reference: Reference | None = None
+    effective_date: date | None = None
     notes: str = Field(default='', max_length=5000)
 
     @model_validator(mode='after')
     def agreement_valid(self):
         if self.reference and len(self.reference) < 3:
             raise ValueError('Application reference must contain at least 3 characters')
+        supplied = (self.agreement_reference, self.loss_reference, self.effective_date)
+        if any(value is not None for value in supplied) and not all(value is not None for value in supplied):
+            raise ValueError('Provide all agreement details, or leave them until a sale')
+        if not any(value is not None for value in supplied) and self.model_fields_set.intersection(
+                {'participant_bps', 'owner_bps', 'loss_participant_bps'}):
+            raise ValueError('Do not specify sharing percentages without an agreement')
         if self.participant_bps + self.owner_bps != 10000:
             raise ValueError('Profit percentages must total exactly 100%')
-        if self.effective_date > self.applied_date:
+        if self.effective_date and self.effective_date > self.applied_date:
             raise ValueError('Agreement must be effective on or before the application date')
         return self
 
@@ -145,11 +151,30 @@ class AllotmentInput(FinancialInput):
     confirmed: bool
 
 
+class SaleAgreement(Strict):
+    participant_bps: Bps
+    owner_bps: Bps
+    loss_participant_bps: Bps
+    effective_date: date
+    agreement_reference: str = Field(default='', max_length=250)
+    loss_reference: str = Field(default='', max_length=250)
+    confirmed: bool
+
+    @model_validator(mode='after')
+    def validate_split(self):
+        if self.participant_bps + self.owner_bps != 10000:
+            raise ValueError('Profit percentages must total exactly 100%')
+        if not self.confirmed:
+            raise ValueError('Confirm the agreed profit and loss split')
+        return self
+
+
 class SaleInput(FinancialInput):
     application_id: str
     quantity: PositiveInt
     price: Money
     charges: Money = '0'
+    agreement: SaleAgreement | None = None
 
 
 class SettlementInput(FinancialInput):

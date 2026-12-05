@@ -1,11 +1,12 @@
 # Delivery status — 5 December 2026
 
-## IPO applicants and results together
+## Simple applicants, results and later profit sharing
 
-- Applications now opens an IPO-level applicant view. Select people and enter shared lots, price and profit/loss arrangements once; application references are generated automatically. Different ownership/agreements retain the individual form, and existing records remain available in a collapsed register.
-- Added Nobody allotted, selected-person Not allotted, shared professional approval and Money unblocked actions. A verified zero-allotment result can be recorded directly after approval without fabricating submission or mandate history. Each group operation and its per-person audits commit atomically and support safe retries; review and participant access gates remain enforced.
-- Optional notes are behind More details. Sale dates default to today under a compact Sold on line and remain editable for historical sales. Money unblocked remains separate from actual funds returned.
-- Validation: production TypeScript/Vite build, six web money-calculation checks, backend suite **86 passed / 2 PostgreSQL-only skipped**, and **40 browser scenarios passed across runs** (39 in the full run plus the download check on targeted rerun after a release-metadata loading timeout). Group setup, actual shared review/result saves, phone layout and ownership exceptions were exercised with fictional local data; desktop and phone screenshots were inspected. No native Android changes.
+- Applicant setup now asks only for people, lots and the prefilled price. Removed profit/loss percentages, agreement references, effective dates and the ownership/agreement confirmation. References remain automatic; dates and account exceptions are expandable.
+- Nobody allotted saves the verified result directly without an agreement or review, creates no holding/profit/cash movement and does not generate irrelevant review reminders. Approval is never fabricated. Actual share purchases and sales retain their professional-review gates, and bank releases remain separate from money returned.
+- When the first actual share sale has no saved split, it asks for the agreed profit and loss shares. Optional document references and an effective date are expandable. The split and sale save atomically before entitlement is calculated; existing agreements, original references and historical allocations cannot be overwritten.
+- Reduced the administrator guide from nine steps to four, with explicit instructions to skip shares/profit when nobody received shares. Existing financial records and the native Android implementation are unchanged.
+- Validation: production TypeScript/Vite build; backend **90 passed / 2 PostgreSQL-only skipped**; **32 browser scenarios passed across runs**. The final targeted checks passed all four applicant/result/sale scenarios and five import/form regressions. Coverage includes no-agreement setup and zero outcomes, exact first-sale allocation, immutable existing terms, resetting confirmation when inputs/applicants change, phone layouts, navigation and financial posting failures. Screenshots were inspected using fictional local demo data.
 
 ## Edge-to-edge web workspace
 

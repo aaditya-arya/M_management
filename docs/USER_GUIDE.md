@@ -4,7 +4,7 @@
 
 After signing in, select **Workflow guide** in the sidebar or the **?** icon in the top bar. You can also open `/#workflow-guide` directly. The guide has numbered steps, Previous/Next controls and an **Open** button for the relevant screen. Returning to the guide keeps your selected step during the session. These are instructions, not completion indicators.
 
-Follow this order: **People and issue setup → Capital and advances → Application and agreements → Professional review and mandate → Allotment and capital returns → Sale and bank receipt → Profit settlement → Reconciliation → Reports**. Participant logins see a shorter guide for reviewing their own records and statements.
+Start with **People and IPO → Applicants and results**. If nobody received shares, no profit setup is needed. Use **Shares and profit** only for actual allotments and sales, and **Money and statements** for actual transfers and reports. Participant logins have a read-only guide.
 
 Click the **Ledger logo** to return to Overview. Press **Ctrl+B** (or Command+B on Mac) to collapse or expand the sidebar; its state is remembered after refresh. On shorter screens, scroll the navigation list to reach more destinations. The app fills the browser viewport; records scroll within it while the header stays visible.
 
@@ -22,11 +22,11 @@ Use **Add record → Capital movement** to record opening/additional capital, th
 
 ## Application and professional review
 
-Open **Applications → Choose IPO → Add applicants**. Select everyone who applied, check the prefilled lot count, price and application date, and enter common profit/loss arrangements once. Confirm each selected person is the applicant, securities holder and beneficial owner and that the same agreements cover everyone selected. Save once for the group. Application references are generated automatically; the server saves separate records and frozen agreements for each person atomically. Already registered people are excluded. Use **Add individually** when ownership or agreements differ.
+Open **Applications → Choose IPO → Add applicants**. Select everyone who applied, check the prefilled lots and price, and save. There are no profit percentages, agreement references, effective dates or ownership confirmations in this setup. Application references are generated automatically. The application date is editable under its compact date line; **Different account details** opens an individual form for exceptions. Selected people are initially recorded as applying in their own accounts; individual holder/owner details can be specified in that form before any financial operation.
 
-Applications begin in Draft. Select their checkboxes and choose **Record review** to record one genuine professional approval covering the selected arrangements, with its reference and date. The system never generates an approval. Individual review decisions remain available through **Details**. Existing agreements and reviews after submission cannot be rewritten through group actions.
+Applications await their result. A verified **Not Allotted** result requires neither a profit agreement nor professional approval. It leaves the review state unapproved and never creates an investment, cash movement or profit entitlement. These applications do not produce irrelevant review reminders.
 
-For ongoing or successful applications, individual Details still supports submission and mandate updates. A confirmed mandate block must match the bid amount. A verified no-allotment result can be recorded directly after review without inventing intermediate submission or block records.
+For actual share purchases and sales, professional-review gates remain in force. Individual **Details** supports an actual review, submission and mandate updates. A confirmed bank block must match the bid amount. The system never invents a review or intermediate bank history.
 
 ## Allotment and capital returns
 
@@ -41,6 +41,8 @@ Attach PDF/PNG/JPEG evidence from an application's detail view. Evidence downloa
 ## Shares, sales and receipts
 
 Open Investments & Shares. A holding shows original and remaining acquisition cost, shares, and a manually entered market-price timestamp. An unpriced holding has unknown estimated P&L; it is not valued as zero. Update estimates from checked sources; no live price feed is included.
+
+At the **first share sale**, if no split exists yet, **Split the sale result** asks what percentage the participant gets and what loss percentage they cover. Confirm the actual agreed shares. Document references and a different effective date are optional under **Agreement details**; otherwise the app records clearly labelled internal references and the sale date. The split is saved atomically with the sale before entitlement is calculated. Later sales reuse it. Existing profit/loss terms and their original references are never overwritten, and a split cannot be added retroactively to rewrite earlier allocations.
 
 Record each full or partial sale with its actual price and all charges/taxes from the contract note. Average cost is allocated proportionally to the remaining shares; the last exit consumes residual rounding paise. Realized P&L and participant entitlement are posted immediately. Unsold shares never create realized entitlement.
 

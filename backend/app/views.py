@@ -86,7 +86,7 @@ def snapshot(db, user, demo):
         issues.append({'title': title, 'detail': detail, 'severity': severity,
                        'application_id': app_id, 'participant_id': person})
     for a in apps:
-        if a.compliance_status != 'Approved':
+        if a.compliance_status != 'Approved' and a.status not in ('Draft', 'Not Allotted', 'Rejected', 'Reconciled'):
             issue('Professional review required', f'{a.reference} · {a.compliance_status}', 'warning', a.id, a.participant_id)
         if a.unblocked and balance(db, 'advances', a.participant_id) > 0:
             issue('Unblocked funds awaiting return', f'{a.reference} · unblock is not a capital receipt', 'warning', a.id, a.participant_id)

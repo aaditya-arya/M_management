@@ -145,11 +145,12 @@ def application(db, user, data):
                     lots=data.lots, bid_paise=bid, amount_paise=amount, notes=data.notes)
     db.add(a)
     db.flush()
-    db.add(ProfitAgreement(application_id=a.id, participant_bps=data.participant_bps,
-                           owner_bps=data.owner_bps, loss_participant_bps=data.loss_participant_bps,
-                           effective_date=data.effective_date, reference=data.agreement_reference,
-                           loss_reference=data.loss_reference))
-    audit(db, user, 'Application registered', a.id, {**data.model_dump(), 'reference': a.reference})
+    if data.agreement_reference:
+        db.add(ProfitAgreement(application_id=a.id, participant_bps=data.participant_bps,
+                              owner_bps=data.owner_bps, loss_participant_bps=data.loss_participant_bps,
+                              effective_date=data.effective_date, reference=data.agreement_reference,
+                              loss_reference=data.loss_reference))
+    audit(db, user, 'Application registered', a.id, {**data.model_dump(exclude_unset=True), 'reference': a.reference})
     return a
 
 
@@ -211,6 +212,25 @@ def sell(db, user, data):
         fail('Gross sale proceeds exceed the supported amount limit')
     if charges > gross:
         fail('Charges cannot exceed sale proceeds')
+    agreement = db.scalar(select(ProfitAgreement).where(ProfitAgreement.application_id == a.id).with_for_update())
+    if agreement and data.agreement is not None:
+        fail('This application already has a frozen profit and loss split; its history cannot be overwritten', 409)
+    if not agreement:
+        terms = data.agreement
+        if not terms:
+            fail('Choose the agreed profit and loss split for this first sale', 409)
+        if terms.effective_date > data.date:
+            fail('The split must be effective on or before the sale date')
+        agreement = ProfitAgreement(application_id=a.id, participant_bps=terms.participant_bps,
+                                    owner_bps=terms.owner_bps, loss_participant_bps=terms.loss_participant_bps,
+                                    effective_date=terms.effective_date,
+                                    reference=terms.agreement_reference or f'Ledger profit split {a.reference}',
+                                    loss_reference=terms.loss_reference or f'Ledger loss split {a.reference}')
+        db.add(agreement)
+        db.flush()
+        audit(db, user, 'Profit and loss split recorded', a.id,
+              {**terms.model_dump(), 'agreement_id': agreement.id,
+               'reference': agreement.reference, 'loss_reference': agreement.loss_reference})
     cost = i.remaining_cost_paise if data.quantity == i.remaining_qty else rounded(
         Decimal(i.remaining_cost_paise) * data.quantity / i.remaining_qty)
     net, pnl = gross - charges, gross - charges - cost
@@ -219,7 +239,6 @@ def sell(db, user, data):
               pnl_paise=pnl, date=data.date, reference=data.reference)
     db.add(t)
     db.flush()
-    agreement = db.scalar(select(ProfitAgreement).where(ProfitAgreement.application_id == a.id))
     percent = agreement.participant_bps if pnl >= 0 else agreement.loss_participant_bps
     entitlement = rounded(Decimal(pnl) * percent / 10000)
     db.add(ProfitAllocation(trade_id=t.id, agreement_id=agreement.id, participant_id=a.participant_id,

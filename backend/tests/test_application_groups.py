@@ -22,6 +22,14 @@ def update(e, apps, action='not_allotted', **changes):
             'confirmed': True, **changes}
 
 
+def simple_registration(e):
+    body = registration(e)
+    for item in body['applications']:
+        for field in ('participant_bps', 'owner_bps', 'loss_participant_bps', 'agreement_reference', 'loss_reference', 'effective_date'):
+            item.pop(field)
+    return body
+
+
 def test_group_registration_generates_references_and_retry_preserves_frozen_agreements(env):
     body = registration(env)
     apps = env['post']('/application-groups/register', body)
@@ -53,23 +61,24 @@ def test_group_registration_rolls_back_every_application_and_audit_on_late_error
         assert db.scalar(select(func.count()).select_from(ProfitAgreement)) == 0
 
 
-def test_review_then_zero_results_needs_no_fictional_mandate_or_cash_movement(env):
-    apps = env['post']('/application-groups/register', registration(env))
+def test_zero_results_need_no_agreements_review_or_fictional_bank_history(env):
+    apps = env['post']('/application-groups/register', simple_registration(env))
     before = snap(env)
-    env['post']('/application-groups/update', update(env, apps), 409)
-    env['post']('/application-groups/update', update(env, apps, 'review', reference='Professional approval 123'), 200)
     body = update(env, apps)
     results = env['post']('/application-groups/update', body, 200)
     assert all(a['status'] == 'Not Allotted' and not a['block_confirmed'] and not a['unblocked'] for a in results)
+    assert all(a['compliance_status'] == 'Pending' for a in results)
     assert all(a['allotted_qty'] == 0 and a['debit'] == '0.00' for a in results)
     after = snap(env)
     assert after['journals'] == before['journals']
-    assert after['agreements'] == before['agreements']
+    assert after['agreements'] == before['agreements'] == []
+    assert not any(issue['title'] == 'Professional review required' for issue in after['reconciliation']['issues'])
     assert not after['investments']
     assert after['kpis']['cash'] == before['kpis']['cash']
     assert after['kpis']['advances'] == before['kpis']['advances']
     assert env['post']('/application-groups/update', body, 200) == results
     assert snap(env)['activity'] == after['activity']
+    env['post'](f"/applications/{apps[1]['id']}/reconcile", {}, 200)
 
 
 @pytest.mark.parametrize('change', [

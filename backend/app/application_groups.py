@@ -74,7 +74,8 @@ def update(db, user, data):
             if len(data.reference) < 5:
                 ledger.fail('Enter the professional name and genuine review reference')
         else:
-            ledger.eligible(a)
+            # Reporting a zero-share outcome or a bank release posts no money and
+            # does not approve the arrangement for future financial operations.
             if data.date < a.applied_date:
                 ledger.fail('The recorded date cannot precede an application')
             if data.action == 'not_allotted':

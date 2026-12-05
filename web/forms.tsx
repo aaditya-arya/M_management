@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X, LoaderCircle, ShieldCheck, Info } from 'lucide-react';
 import { api, today, inr, dateLabel } from './api';
 import { EditableDate } from './EditableDate';
+import { SaleSplit, saleAgreement } from './SaleSplit';
 import './ipo-import.css';
 import type { Row, Snapshot } from './api';
 
@@ -49,17 +50,17 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
       {name:'registrar',label:'Registrar',required:false,value:r.registrar},{name:'official_url',label:'Source / official URL (HTTPS)',type:'url',required:false,value:r.official_url},
       {name:'notes',label:'Notes / data source',type:'textarea',required:false,value:r.notes}];
   } else if(kind==='application') {
-    title='Register application';description='Starts in Draft. The funding and ownership arrangement requires a recorded professional review.';path='/applications';
-    fields=[{name:'ipo_id',label:'IPO',options:data.ipos.map(i=>option(i.id,`${i.company} · ${i.status}`)),value:r.ipo_id},
-      {name:'participant_id',label:'Applicant',options:people},{name:'holder_id',label:'Securities holder',options:people},
-      {name:'beneficial_owner_id',label:'Beneficial owner',options:people},
-      {name:'applied_date',label:'Application date',type:'date',value:today()},{name:'lots',label:'Lots applied',type:'number',min:'1',step:'1',value:'1'},
-      {name:'bid',label:'Bid price per share (₹)',type:'number',step:'0.01',min:'0.01'},
-      {name:'participant_percent',label:'Participant profit share (%)',type:'number',step:'0.01',min:'0',max:'100'},
-      {name:'owner_percent',label:'Capital provider profit share (%)',type:'number',step:'0.01',min:'0',max:'100'},
-      {name:'loss_percent',label:'Participant loss share (%)',type:'number',step:'0.01',min:'0',max:'100',value:'0',hint:'A separate loss agreement is required. 0% means the capital provider bears losses.'},
-      {name:'agreement_reference',label:'Profit agreement reference'},{name:'loss_reference',label:'Separate loss agreement reference'},
-      {name:'effective_date',label:'Agreement effective date',type:'date',value:today()},{name:'notes',label:'Notes',type:'textarea',required:false}];
+    title='Add an applicant';path='/applications';
+    const issue=data.ipos.find(i=>i.id===r.ipo_id)||data.ipos[0];
+    const applied=issue?(today()<issue.open_date?issue.open_date:today()>issue.close_date?issue.close_date:today()):today();
+    fields=[{name:'ipo_id',label:'IPO',options:data.ipos.map(i=>option(i.id,i.company)),value:issue?.id},
+      {name:'participant_id',label:'Applicant',options:people},
+      {name:'holder_id',label:'Securities holder',options:people,advanced:true},
+      {name:'beneficial_owner_id',label:'Beneficial owner',options:people,advanced:true},
+      {name:'applied_date',label:'Applied on',type:'date',value:applied,advanced:true},
+      {name:'lots',label:'Lots applied',type:'number',min:'1',step:'1',value:'1'},
+      {name:'bid',label:'Price per share',type:'number',step:'0.01',min:'0.01',value:issue?.price},
+      {name:'notes',label:'Notes',type:'textarea',required:false}];
   } else if(kind==='capital') {
     title='Record capital movement';description='Record a verified movement. Blocks and unblocks never move administrator cash.';path='/capital';
     fields=[{name:'kind',label:'Transaction type',options:options(['Opening Capital','Additional Capital','Advance to Participant','Unused Funds Returned','Capital Returned','Brokerage / Charges','Other Adjustment']),value:r.kind||'Advance to Participant'},
@@ -103,8 +104,20 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
     fields=[{name:'participant_id',label:'Participant',options:people,value:r.id},{name:'email',label:'Email address',type:'email'},{name:'password',label:'Initial password (8+ characters)',type:'password'}];
   }
   const dateLabels:Record<string,string>={sale:'Sold on',capital:'Money moved on',allotment:'Shares debited on',receipt:'Received on',settlement:'Paid on',unblock:'Unblocked on',reverse:'Correction date'};
-  fields=fields.map(field=>({...field,label:field.name==='date'?(dateLabels[kind]||field.label):field.label,advanced:field.name==='notes'||(kind==='sale'&&field.name==='date')}));
+  fields=fields.map(field=>({...field,label:field.name==='date'?(dateLabels[kind]||field.label):field.label,advanced:field.advanced||field.name==='notes'||(kind==='sale'&&field.name==='date')}));
   const [values,setValues]=useState<Row>(()=>Object.fromEntries(fields.map(f=>[f.name,f.value??(f.type==='checkbox'?false:f.options?.[0]?.value??'')])));
+  const changeField=(name:string,value:unknown)=>setValues(previous=>{
+    const next:Row={...previous,[name]:value};
+    if(kind==='application'&&name==='participant_id'){next.holder_id=value;next.beneficial_owner_id=value;}
+    if(kind==='application'&&name==='ipo_id'){
+      const issue=data.ipos.find(i=>i.id===value);
+      if(issue){next.bid=issue.price;next.applied_date=today()<issue.open_date?issue.open_date:today()>issue.close_date?issue.close_date:today();}
+    }
+    if(kind==='sale'&&name==='application_id')delete next.sale_split;
+    if(kind==='sale'&&name==='date'&&next.sale_split)next.sale_split={...next.sale_split,confirmed:false};
+    return next;
+  });
+  const needsSaleSplit=kind==='sale'&&data.investments.some(i=>i.application_id===values.application_id&&i.remaining_qty>0)&&!data.agreements.some(g=>g.application_id===values.application_id);
   const [importUrl,setImportUrl]=useState(''),[importing,setImporting]=useState(false),[importError,setImportError]=useState(''),[importResult,setImportResult]=useState<Row|null>(null);
   async function importIpo(){
     setImporting(true);setImportError('');setImportResult(null);
@@ -124,17 +137,13 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
       if(kind==='ipo')body.symbol=r.symbol||'';
       fields.filter(f=>f.type==='confirmation').forEach(f=>{body[f.name]=true;});
       for(const f of fields){if(f.type==='number' && ['lot_size','lots','quantity'].includes(f.name))body[f.name]=Number(body[f.name]);}
-      if(kind==='application'){
-        const bps=(v:string)=>{const parts=v.split('.');return Number(parts[0])*100+Number((parts[1]||'').padEnd(2,'0'));};
-        body.participant_bps=bps(body.participant_percent);body.owner_bps=bps(body.owner_percent);body.loss_participant_bps=bps(body.loss_percent);
-        delete body.participant_percent;delete body.owner_percent;delete body.loss_percent;
-      }
+      if(kind==='sale'){delete body.sale_split;if(needsSaleSplit)body.agreement=saleAgreement(values.sale_split||{},values.date);}
       if(kind==='capital'){if(!body.participant_id)body.participant_id=null;if(!body.application_id)body.application_id=null;}
       if(kind==='price')body.timestamp=new Date(body.timestamp).toISOString();
       if(['capital','allotment','sale','settlement','receipt','reverse'].includes(kind))body.idempotency_key=key;
       await api(path,body,method); await onDone();onClose();
     }catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
-  const renderField=(f:Field)=><label className={f.type==='textarea'||f.type==='checkbox'?'full':''} key={f.name}><span>{f.label}{f.required===false&&<small> Optional</small>}</span>{f.type==='date'?<EditableDate name={f.name} label={f.label} value={values[f.name]} disabled={busy||importing} onChange={value=>setValues(previous=>({...previous,[f.name]:value}))}/>:f.options?<select disabled={busy||importing} name={f.name} required={f.required!==false} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}>{f.options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:f.type==='textarea'?<textarea disabled={busy||importing} placeholder={placeholder(f)} name={f.name} value={values[f.name]} onChange={e=>setValues({...values,[f.name]:e.target.value})}/>:<input disabled={busy||importing} placeholder={placeholder(f)} name={f.name} type={f.type||'text'} required={f.required!==false} min={f.min} max={f.max} step={f.step} minLength={f.type==='password'?8:undefined} maxLength={f.type==='textarea'?5000:250} checked={f.type==='checkbox'?Boolean(values[f.name]):undefined} value={f.type==='checkbox'?undefined:values[f.name]} onChange={e=>setValues({...values,[f.name]:f.type==='checkbox'?e.target.checked:e.target.value})}/>} {f.hint&&<small className="hint">{f.hint}</small>}</label>;
-  return <Dialog title={title} subtitle={description} onClose={onClose} dismissible={!busy&&!importing}><form onSubmit={submit} onInvalid={event=>{const details=(event.target as HTMLElement).closest('details');if(details)details.open=true;}} className="entry-form" aria-busy={busy||importing}>{kind==='ipo'&&<section className="ipo-import" aria-label="Import IPO details"><h3>Start with an IPOji link</h3><p>Fill the issue details without looking up each field. Nothing is saved until you select Save record.</p><label>IPOji page link<input type="url" value={importUrl} disabled={busy||importing} placeholder="https://www.ipoji.com/ipo/company-ipo" onChange={event=>setImportUrl(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(importUrl.trim()&&!busy&&!importing)importIpo();}}}/></label><button type="button" className="button secondary" disabled={busy||importing||!importUrl.trim()} onClick={importIpo}>{importing&&<LoaderCircle className="spin" size={16}/>} {importing?'Fetching details...':'Fill from link'}</button>{importError&&<div className="error" role="alert">{importError}</div>}{importResult&&<div className="import-result" role="status"><p><strong>Details filled. Review and edit below.</strong> <a href={importResult.source_url} target="_blank" rel="noreferrer">View source</a></p>{importResult.warnings.map((warning:string)=><p key={warning}>{warning}</p>)}{importResult.missing_fields.length>0&&<p>Not available from the source: {importResult.missing_fields.map((name:string)=>fields.find(field=>field.name===name)?.label||name).join(', ')}. Please enter these below.</p>}</div>}</section>}<div className="form-fields">{fields.filter(f=>f.type!=='confirmation'&&!f.advanced).map(renderField)}</div>{fields.some(f=>f.advanced)&&<details className="form-more"><summary>{kind==='sale'?`Sold on ${dateLabel(values.date)} / change date`:'More details (optional)'}</summary><div className="form-fields">{fields.filter(f=>f.advanced).map(renderField)}</div></details>}{kind==='ipo'&&<p className="ipo-source-note">A short display label is generated automatically. You do not need the exchange symbol.</p>}{error&&<div className="error" role="alert"><Info size={18}/>{error}</div>}{fields.filter(f=>f.type==='confirmation').map(f=><p className="save-confirmation" key={f.name}>By saving, you confirm: {f.label.replace(/^I have verified /,'').replace(/^The /,'the ')}.</p>)}<footer><span><ShieldCheck size={15}/> Audited on save</span><button type="button" className="button secondary" disabled={busy||importing} onClick={onClose}>Cancel</button><button className="button primary" disabled={busy||importing}>{busy?<LoaderCircle className="spin" size={16}/>:null}{busy?'Saving…':fields.some(f=>f.type==='confirmation')?'Confirm and save':'Save record'}</button></footer></form></Dialog>;
+  const renderField=(f:Field)=><label className={f.type==='textarea'||f.type==='checkbox'?'full':''} key={f.name}><span>{f.label}{f.required===false&&<small> Optional</small>}</span>{f.type==='date'?<EditableDate name={f.name} label={f.label} value={values[f.name]} disabled={busy||importing} onChange={value=>changeField(f.name,value)}/>:f.options?<select disabled={busy||importing} name={f.name} required={f.required!==false} value={values[f.name]} onChange={e=>changeField(f.name,e.target.value)}>{f.options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:f.type==='textarea'?<textarea disabled={busy||importing} placeholder={placeholder(f)} name={f.name} value={values[f.name]} onChange={e=>changeField(f.name,e.target.value)}/>:<input disabled={busy||importing} placeholder={placeholder(f)} name={f.name} type={f.type||'text'} required={f.required!==false} min={f.min} max={f.max} step={f.step} minLength={f.type==='password'?8:undefined} maxLength={f.type==='textarea'?5000:250} checked={f.type==='checkbox'?Boolean(values[f.name]):undefined} value={f.type==='checkbox'?undefined:values[f.name]} onChange={e=>changeField(f.name,f.type==='checkbox'?e.target.checked:e.target.value)}/>} {f.hint&&<small className="hint">{f.hint}</small>}</label>;
+  return <Dialog title={title} subtitle={description} onClose={onClose} dismissible={!busy&&!importing}><form onSubmit={submit} onInvalid={event=>{const details=(event.target as HTMLElement).closest('details');if(details)details.open=true;}} className="entry-form" aria-busy={busy||importing}>{kind==='ipo'&&<section className="ipo-import" aria-label="Import IPO details"><h3>Start with an IPOji link</h3><p>Fill the issue details without looking up each field. Nothing is saved until you select Save record.</p><label>IPOji page link<input type="url" value={importUrl} disabled={busy||importing} placeholder="https://www.ipoji.com/ipo/company-ipo" onChange={event=>setImportUrl(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(importUrl.trim()&&!busy&&!importing)importIpo();}}}/></label><button type="button" className="button secondary" disabled={busy||importing||!importUrl.trim()} onClick={importIpo}>{importing&&<LoaderCircle className="spin" size={16}/>} {importing?'Fetching details...':'Fill from link'}</button>{importError&&<div className="error" role="alert">{importError}</div>}{importResult&&<div className="import-result" role="status"><p><strong>Details filled. Review and edit below.</strong> <a href={importResult.source_url} target="_blank" rel="noreferrer">View source</a></p>{importResult.warnings.map((warning:string)=><p key={warning}>{warning}</p>)}{importResult.missing_fields.length>0&&<p>Not available from the source: {importResult.missing_fields.map((name:string)=>fields.find(field=>field.name===name)?.label||name).join(', ')}. Please enter these below.</p>}</div>}</section>}<div className="form-fields">{fields.filter(f=>f.type!=='confirmation'&&!f.advanced).map(renderField)}</div>{fields.some(f=>f.advanced)&&<details className="form-more"><summary>{kind==='sale'?`Sold on ${dateLabel(values.date)} / change date`:'More details (optional)'}</summary><div className="form-fields">{fields.filter(f=>f.advanced).map(renderField)}</div></details>}{needsSaleSplit&&<SaleSplit value={values.sale_split||{}} onChange={split=>setValues(previous=>({...previous,sale_split:split}))} saleDate={values.date} disabled={busy}/>} {kind==='ipo'&&<p className="ipo-source-note">A short display label is generated automatically. You do not need the exchange symbol.</p>}{error&&<div className="error" role="alert"><Info size={18}/>{error}</div>}{fields.filter(f=>f.type==='confirmation').map(f=><p className="save-confirmation" key={f.name}>By saving, you confirm: {f.label.replace(/^I have verified /,'').replace(/^The /,'the ')}.</p>)}<footer><span><ShieldCheck size={15}/> Audited on save</span><button type="button" className="button secondary" disabled={busy||importing} onClick={onClose}>Cancel</button><button className="button primary" disabled={busy||importing}>{busy?<LoaderCircle className="spin" size={16}/>:null}{busy?'Saving…':fields.some(f=>f.type==='confirmation')?'Confirm and save':'Save record'}</button></footer></form></Dialog>;
 }

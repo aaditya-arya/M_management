@@ -335,14 +335,17 @@ def review(app_id: str, data: S.ReviewInput, user=Depends(admin), db: Session = 
 @app.post('/api/v1/applications/{app_id}/status')
 def update_status(app_id: str, data: S.StateInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     a = ledger.get(db, Application, app_id, True)
-    ledger.eligible(a)
+    if data.status != 'Not Allotted':
+        ledger.eligible(a)
     transitions = {
-        'Draft': {'Submitted', 'Rejected'}, 'Submitted': {'Mandate Pending', 'Block Confirmed', 'Rejected'},
-        'Mandate Pending': {'Block Confirmed', 'Rejected'}, 'Block Confirmed': {'Allotment Pending', 'Not Allotted', 'Rejected'},
+        'Draft': {'Submitted', 'Not Allotted', 'Rejected'}, 'Submitted': {'Mandate Pending', 'Block Confirmed', 'Not Allotted', 'Rejected'},
+        'Mandate Pending': {'Block Confirmed', 'Not Allotted', 'Rejected'}, 'Block Confirmed': {'Allotment Pending', 'Not Allotted', 'Rejected'},
         'Allotment Pending': {'Not Allotted', 'Rejected'},
     }
     if data.status not in transitions.get(a.status, set()):
         ledger.fail(f'Cannot move from {a.status} to {data.status}', 409)
+    if data.status == 'Not Allotted' and date.today() < ledger.get(db, IPO, a.ipo_id).close_date:
+        ledger.fail('Record the outcome after the IPO closes')
     before = a.status
     if data.status == 'Block Confirmed':
         block = ledger.paise(data.block_amount, True)
@@ -417,7 +420,8 @@ def reverse_journal(journal_id: str, data: S.ReverseInput, user=Depends(admin), 
 @app.post('/api/v1/applications/{app_id}/reconcile')
 def reconcile_application(app_id: str, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     a = ledger.get(db, Application, app_id, True)
-    ledger.eligible(a)
+    if a.status not in ('Not Allotted', 'Rejected'):
+        ledger.eligible(a)
     if a.status not in ('Not Allotted', 'Rejected', 'Fully Sold'):
         ledger.fail('Close the holding or record a final non-allotment outcome first')
     if a.blocked_paise or ledger.balance(db, 'advances', a.participant_id) or ledger.balance(db, 'receivables', application_id=a.id) or ledger.balance(db, 'payable', application_id=a.id):

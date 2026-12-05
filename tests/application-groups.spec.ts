@@ -21,17 +21,16 @@ async function newIssue(page: import('@playwright/test').Page) {
   return issue;
 }
 
-test('one IPO accepts everyone together and records zero allotment in one save after a shared review', async ({ page }) => {
+test('adding applicants and recording zero allotment needs no profit split or review', async ({ page }) => {
   test.setTimeout(90000);
   const issue = await newIssue(page);
   const before = await (await page.request.get('/api/v1/snapshot')).json();
   await page.getByRole('button', { name: 'Add applicants', exact: true }).click();
   let dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Select everyone', exact: true }).click();
-  await dialog.getByLabel('Participant profit share (%)', { exact: true }).fill('40');
-  await dialog.getByLabel('Profit agreement reference', { exact: true }).fill('FICTIONAL-GROUP-PROFIT');
-  await dialog.getByLabel('Separate loss agreement reference', { exact: true }).fill('FICTIONAL-GROUP-LOSS');
-  await dialog.getByRole('checkbox', { name: /^Each selected person/ }).check();
+  await expect(dialog.getByText('Shared profit & loss arrangement', { exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole('checkbox', { name: /^Each selected person/ })).toHaveCount(0);
+  await expect(dialog.getByLabel('Profit agreement reference', { exact: true })).toHaveCount(0);
   await expect(dialog.getByText('Unique application reference', { exact: true })).toHaveCount(0);
   await expect(dialog.getByText('Notes', { exact: true })).toHaveCount(0);
   await expect(dialog.getByText('₹1,000.00 per person', { exact: false })).toBeVisible();
@@ -42,20 +41,16 @@ test('one IPO accepts everyone together and records zero allotment in one save a
   await workspace.getByRole('button', { name: 'Nobody allotted', exact: true }).click();
   dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('button', { name: 'Save for everyone' })).toBeDisabled();
-  await dialog.getByRole('button', { name: 'Record shared review' }).click();
-  await dialog.getByLabel('Professional name and review reference').fill('Fictional professional review - UI fixture');
-  await dialog.getByRole('checkbox', { name: /^The professional approved/ }).check();
-  await dialog.getByRole('button', { name: 'Save review', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
-  await workspace.getByRole('button', { name: 'Nobody allotted', exact: true }).click();
-  dialog = page.getByRole('dialog');
-  await dialog.getByRole('checkbox', { name: /^I checked the results/ }).check();
+  await expect(dialog.getByRole('button', { name: /review/i })).toHaveCount(0);
+  await dialog.getByRole('checkbox', { name: /^Everyone listed received zero shares/ }).check();
   await dialog.getByRole('button', { name: 'Save for everyone', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(workspace.getByRole('button', { name: 'Nobody allotted', exact: true })).toBeDisabled();
   const after = await (await page.request.get('/api/v1/snapshot')).json();
   const apps = after.applications.filter((a: { ipo_id: string }) => a.ipo_id === issue.id);
   expect(apps.every((a: { status: string; reference: string; block_confirmed: boolean }) => a.status === 'Not Allotted' && a.reference.startsWith('APP-') && !a.block_confirmed)).toBe(true);
+  expect(after.agreements.filter((g: { application_id: string }) => apps.some((a: { id: string }) => a.id === g.application_id))).toEqual([]);
+  expect(apps.every((a: { compliance_status: string }) => a.compliance_status === 'Pending')).toBe(true);
   expect(after.journals).toEqual(before.journals);
   expect(after.kpis.cash).toEqual(before.kpis.cash);
   expect(after.kpis.advances).toEqual(before.kpis.advances);
@@ -68,17 +63,18 @@ test('group setup fits a small phone and leaves ownership exceptions available',
   await page.getByRole('button', { name: 'Add applicants', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Select everyone', exact: true }).click();
-  await dialog.getByRole('checkbox', { name: /^Each selected person/ }).check();
   const save = dialog.getByRole('button', { name: /^Add \d+ applicants$/, exact: true });
   await expect(save).toBeVisible();
   const bounds = await save.boundingBox();
   expect(bounds!.x).toBeGreaterThanOrEqual(0);
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
   expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await dialog.locator('fieldset').getByRole('button', { name: /Different ownership/ }).scrollIntoViewIfNeeded();
+  await expect(dialog.getByText('Shared profit & loss arrangement')).toHaveCount(0);
   await page.screenshot({ path: 'artifacts/ipo-group-setup-phone.png', animations: 'disabled' });
-  await dialog.getByRole('button', { name: /Different ownership/ }).click();
-  await expect(page.getByRole('heading', { name: 'Register application', exact: true })).toBeVisible();
+  await dialog.getByText('Different account details', { exact: true }).click();
+  await dialog.getByRole('button', { name: 'Add one applicant with separate account details', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Add an applicant', exact: true })).toBeVisible();
+  await page.getByRole('dialog').getByText('More details (optional)', { exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Securities holder', exact: true })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'IPO', exact: true })).toHaveValue((await page.getByLabel('Choose IPO').inputValue()));
 });
@@ -98,4 +94,56 @@ test('optional notes are tucked away and sale date uses plain language with toda
   await dialog.getByText(/^Sold on .*change date$/).click();
   await expect(dialog.getByLabel('Sold on', { exact: true })).toBeVisible();
   await expect(dialog.getByText('Transaction date', { exact: true })).toHaveCount(0);
+});
+
+test('profit sharing is requested only for the first sale and saved with that sale', async ({ page }) => {
+  const issue = await newIssue(page);
+  const headers = { 'X-Requested-With': 'IPO-Ledger' };
+  const before = await (await page.request.get('/api/v1/snapshot')).json();
+  const person = before.people.find((p: { outstanding: string }) => Number(p.outstanding) >= 1000);
+  async function post(path: string, data: unknown) {
+    const response = await page.request.post('/api/v1' + path, { headers, data });
+    expect(response.ok(), await response.text()).toBe(true);
+    return response.json();
+  }
+  const app = await post('/applications', { ipo_id: issue.id, participant_id: person.id, holder_id: person.id, beneficial_owner_id: person.id, applied_date: '2026-01-03', lots: 1, bid: '100' });
+  await post(`/applications/${app.id}/review`, { status: 'Approved', reference: 'Fictional funding and ownership review', date: '2026-01-03' });
+  await post(`/applications/${app.id}/status`, { status: 'Submitted', reference: 'FICTIONAL-SUBMISSION' });
+  await post(`/applications/${app.id}/status`, { status: 'Block Confirmed', block_amount: '1000', reference: 'FICTIONAL-BANK-BLOCK' });
+  await post(`/applications/${app.id}/allotment`, { date: '2026-01-10', reference: 'FICTIONAL-DEBIT', idempotency_key: crypto.randomUUID(), quantity: 10, actual_debit: '1000', purchase_charges: '0', confirmed: true });
+  const funded = await (await page.request.get('/api/v1/snapshot')).json();
+  expect(funded.agreements.some((g: { application_id: string }) => g.application_id === app.id)).toBe(false);
+  await page.reload();
+  await page.getByRole('button', { name: 'Add record', exact: true }).click();
+  await page.getByRole('button', { name: 'Share sale', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox', { name: 'Allotted application', exact: true }).selectOption(app.id);
+  await expect(dialog.getByRole('heading', { name: 'Split the sale result' })).toBeVisible();
+  await expect(dialog.getByLabel('Profit agreement reference', { exact: true })).toBeHidden();
+  await dialog.getByLabel('Quantity sold', { exact: true }).fill('5');
+  await dialog.getByLabel('Sale price per share (₹)', { exact: true }).fill('150');
+  await dialog.getByLabel('Fees & taxes (₹)', { exact: true }).fill('1.01');
+  await dialog.getByLabel('Bank / document reference').fill(`FICTIONAL-FIRST-SALE-${app.id}`);
+  await dialog.getByLabel('Participant gets (%)', { exact: true }).fill('25');
+  await dialog.getByLabel('Participant covers losses (%)', { exact: true }).fill('50');
+  await dialog.getByRole('checkbox', { name: 'These are our agreed profit and loss shares.', exact: true }).check();
+  const legacyHolding=funded.investments.find((i:{application_id:string;remaining_qty:number})=>i.application_id!==app.id&&i.remaining_qty>0&&funded.agreements.some((g:{application_id:string})=>g.application_id===i.application_id));
+  await dialog.getByRole('combobox', { name: 'Allotted application', exact: true }).selectOption(legacyHolding.application_id);
+  await expect(dialog.getByRole('heading', { name: 'Split the sale result' })).toHaveCount(0);
+  await dialog.getByRole('combobox', { name: 'Allotted application', exact: true }).selectOption(app.id);
+  await expect(dialog.getByLabel('Participant gets (%)', { exact: true })).toHaveValue('');
+  await expect(dialog.getByRole('checkbox', { name: 'These are our agreed profit and loss shares.', exact: true })).not.toBeChecked();
+  await dialog.getByLabel('Participant gets (%)', { exact: true }).fill('25');
+  await dialog.getByRole('checkbox', { name: 'These are our agreed profit and loss shares.', exact: true }).check();
+  await dialog.getByLabel('Participant covers losses (%)', { exact: true }).fill('50');
+  await expect(dialog.getByRole('checkbox', { name: 'These are our agreed profit and loss shares.', exact: true })).not.toBeChecked();
+  await dialog.getByRole('checkbox', { name: 'These are our agreed profit and loss shares.', exact: true }).check();
+  await page.screenshot({ path: 'artifacts/deferred-sale-split.png', animations: 'disabled' });
+  await dialog.getByRole('button', { name: 'Save record', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  const after = await (await page.request.get('/api/v1/snapshot')).json();
+  const agreement = after.agreements.find((g: { application_id: string }) => g.application_id === app.id);
+  expect(agreement.participant_bps).toBe(2500);
+  expect(agreement.loss_participant_bps).toBe(5000);
+  expect(after.trades.find((t: { application_id: string }) => t.application_id === app.id).pnl).toBe('248.99');
 });

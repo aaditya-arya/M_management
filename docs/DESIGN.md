@@ -26,10 +26,11 @@ summaries; they are not debit/credit cards or bank/payment integrations.
 - Page and dashboard labels use short screen names. Repeated captions are removed;
   accounting definitions remain available through the metric help controls.
 - Applications starts with one IPO's applicants and outcomes together. Group setup
-  shares common inputs, generates application references and requires explicit
-  agreement/ownership confirmation. Shared review, no-allotment results and bank
-  releases each save all selected records atomically with individual audits.
-  Notes and historical sale-date edits sit under expandable details.
+  asks only who applied, lots and price, with automatic references. Zero-share
+  results and bank releases save together without requiring profit terms or
+  approval and never change cash. Only actual financial operations require review.
+  A missing profit/loss split is confirmed at the first sale and saved atomically
+  with it; existing agreements remain unchanged. Notes and dates are expandable.
 - The capital overview switches between realized returns and posted cash flow;
   chart periods change the plotted source months. The full current capital
   position remains visible alongside the plot.

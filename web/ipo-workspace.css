@@ -17,7 +17,7 @@
 .entry-form.ipo-group-form .form-fields { padding: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ipo-group-body fieldset > * { min-width: 0; max-width: 100%; }
 .ipo-group-body .text-button { white-space: normal; text-align: left; }
-.entry-form.ipo-group-form label.ipo-check { flex-direction: row; }
+.entry-form.ipo-group-form label.ipo-check { flex-direction: row; justify-content: flex-start; }
 .ipo-people-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-height: 220px; overflow-y: auto; padding: 4px; }
 .ipo-people-picker label { overflow-wrap: anywhere; }
 .ipo-shared-agreement { display: grid; gap: 16px; border-top: 1px solid var(--border); padding-top: 20px; }
@@ -31,6 +31,11 @@
 .ipo-review-needed p { margin: 0; line-height: 1.6; }
 .ipo-group-form footer { flex-wrap: wrap; }
 .ipo-group-form footer > span { font-size: .75rem; max-width: none; }
+.sale-split { padding: 20px 26px 0; border-top: 1px solid var(--border); }
+.sale-split > .form-fields { padding-left: 0; padding-right: 0; }
+.sale-split .ipo-confirm { margin-bottom: 20px; }
+.sale-split .form-more { margin-left: 0; margin-right: 0; }
+.entry-form .sale-split label.ipo-check { flex-direction: row; justify-content: flex-start; }
 .application-records > summary { cursor: pointer; color: var(--muted); padding: 12px 0 20px; }
 .ipo-group-body > fieldset > label { display: grid; gap: 8px; }
 .ipo-row-actions button { min-height: 40px; }
