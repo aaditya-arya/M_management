@@ -18,7 +18,8 @@ summaries; they are not debit/credit cards or bank/payment integrations.
 
 ## Web workspace
 
-- The workspace keeps a complete rounded frame inside the viewport. Records and
+- The workspace fills the browser viewport edge to edge, without an outer margin,
+  border, shadow or rounded frame. Records and
   sidebar destinations scroll independently; the header and account controls stay
   reachable. The Ledger logo returns to Overview. Ctrl+B (Command+B on Mac)
   toggles the sidebar and remembers its state after refresh.

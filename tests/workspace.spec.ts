@@ -14,11 +14,13 @@ test.beforeEach(async ({ page, context }) => {
   await expect(page.locator('main h1')).toHaveText('Overview');
 });
 
-test('full frame stays inside the viewport while records and navigation scroll independently', async ({ page }) => {
+test('workspace fills the viewport without an outer frame while records and navigation scroll independently', async ({ page }) => {
   await page.setViewportSize({ width: 1918, height: 919 });
   const frame = await page.locator('.app-shell').boundingBox();
-  expect(frame!.y).toBeGreaterThan(0);
-  expect(frame!.y + frame!.height).toBeLessThan(919);
+  expect(frame).toEqual({ x: 0, y: 0, width: 1918, height: 919 });
+  await expect(page.locator('.app-shell')).toHaveCSS('border-top-width', '0px');
+  await expect(page.locator('.app-shell')).toHaveCSS('border-radius', '0px');
+  await expect(page.locator('.app-shell')).toHaveCSS('box-shadow', 'none');
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
   const header = await page.locator('.topbar').boundingBox();
   await page.locator('main').evaluate(el => el.scrollTop = el.scrollHeight);
@@ -31,7 +33,7 @@ test('full frame stays inside the viewport while records and navigation scroll i
   await page.getByRole('link', { name: 'Ledger home' }).click();
   await expect.poll(() => page.locator('main').evaluate(el => el.scrollTop)).toBe(0);
   await expect(page.locator('.page-heading p')).toHaveCount(0);
-  await page.screenshot({ path: 'artifacts/web-frame-desktop.png', animations: 'disabled' });
+  await page.screenshot({ path: 'artifacts/web-fullscreen-desktop.png', animations: 'disabled' });
 });
 
 test('Ctrl+B toggles and remembers the sidebar and the mouse control also expands it', async ({ page }) => {
@@ -57,6 +59,9 @@ test('logo returns home with pointer and keyboard, without breaking browser hist
   await page.keyboard.press('Enter');
   await expect(page.locator('main h1')).toHaveText('Overview');
   await expect(page.locator('main h1')).toBeFocused();
+  await expect(page.locator('main h1')).toHaveCSS('outline-style', 'none');
+  await page.getByRole('link', { name: 'Ledger home' }).focus();
+  await expect(page.getByRole('link', { name: 'Ledger home' })).toHaveCSS('outline-style', 'solid');
   await expect(page).toHaveURL(/#overview$/);
   await page.goBack();
   await expect(page.locator('main h1')).toHaveText('Reports');
@@ -64,7 +69,7 @@ test('logo returns home with pointer and keyboard, without breaking browser hist
   await expect(page.locator('main h1')).toHaveText('Overview');
 });
 
-test('short screens and large text retain the frame and sidebar controls', async ({ page }) => {
+test('short screens and large text retain full viewport coverage and sidebar controls', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 614 });
   await page.evaluate(() => document.documentElement.style.fontSize = '20px');
   const nav = page.getByRole('navigation', { name: 'Workspace pages' });
@@ -73,7 +78,8 @@ test('short screens and large text retain the frame and sidebar controls', async
   await expect(page.getByRole('button', { name: 'Collapse sidebar', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
   expect(await page.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await page.screenshot({ path: 'artifacts/web-frame-large-text.png', animations: 'disabled' });
+  expect(await page.locator('.app-shell').boundingBox()).toEqual({ x: 0, y: 0, width: 1280, height: 614 });
+  await page.screenshot({ path: 'artifacts/web-fullscreen-large-text.png', animations: 'disabled' });
 });
 
 test('phone sidebar can hide and reopen while page navigation stays reachable', async ({ page }) => {
@@ -86,6 +92,7 @@ test('phone sidebar can hide and reopen while page navigation stays reachable', 
   await expect(page.locator('main h1')).toHaveText('Reports');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const frame = await page.locator('.app-shell').boundingBox();
-  expect(frame!.y + frame!.height).toBeLessThan(568);
-  await page.screenshot({ path: 'artifacts/web-frame-phone.png', animations: 'disabled' });
+  expect(frame).toEqual({ x: 0, y: 0, width: 320, height: 568 });
+  await expect(page.locator('.app-shell')).toHaveCSS('border-radius', '0px');
+  await page.screenshot({ path: 'artifacts/web-fullscreen-phone.png', animations: 'disabled' });
 });

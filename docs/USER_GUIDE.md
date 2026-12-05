@@ -6,7 +6,7 @@ After signing in, select **Workflow guide** in the sidebar or the **?** icon in 
 
 Follow this order: **People and issue setup → Capital and advances → Application and agreements → Professional review and mandate → Allotment and capital returns → Sale and bank receipt → Profit settlement → Reconciliation → Reports**. Participant logins see a shorter guide for reviewing their own records and statements.
 
-Click the **Ledger logo** to return to Overview. Press **Ctrl+B** (or Command+B on Mac) to collapse or expand the sidebar; its state is remembered after refresh. On shorter screens, scroll the navigation list to reach more destinations. Records scroll inside the workspace frame while the header stays visible.
+Click the **Ledger logo** to return to Overview. Press **Ctrl+B** (or Command+B on Mac) to collapse or expand the sidebar; its state is remembered after refresh. On shorter screens, scroll the navigation list to reach more destinations. The app fills the browser viewport; records scroll within it while the header stays visible.
 
 Use the sidebar to switch screens; on a phone, use the **Go to page** selector above the heading to see every screen name. Browser Back/Forward returns between screens, and refreshing keeps the selected screen. Opening an application row shows its details and the actions currently allowed by its status and review. Use the dialog's close button or Escape to return to the list.
 

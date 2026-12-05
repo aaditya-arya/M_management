@@ -1,8 +1,14 @@
-# Delivery status — 4 December 2026
+# Delivery status — 5 December 2026
+
+## Edge-to-edge web workspace
+
+- Removed the outer workspace margin, border, shadow and rounded corners at every breakpoint. The authenticated web app fills the browser viewport while retaining independent record/navigation scrolling.
+- Removed the focus rectangle from the programmatically focused page title; keyboard focus indicators on interactive controls remain visible.
+- Validation: production TypeScript/Vite build and **12 browser checks passed**, including exact viewport coverage on desktop, short screens with enlarged text and phone; navigation across eleven screens at eight viewport sizes; sidebar shortcuts, logo navigation and form controls. Desktop and phone screenshots were inspected. Web-only change.
 
 ## Web frame and navigation cleanup
 
-- Kept the full rounded workspace frame inside the viewport, with independent content/navigation scrolling and reachable account controls on short screens. Fixed hidden metric help text contributing to horizontal overflow at larger text sizes.
+- Initially kept a rounded workspace frame inside the viewport (superseded by the edge-to-edge correction above), with independent content/navigation scrolling and reachable account controls on short screens. Fixed hidden metric help text contributing to horizontal overflow at larger text sizes.
 - Made the Ledger logo a keyboard-accessible Overview link. Ctrl+B / Command+B toggles the sidebar, with the preference retained after refresh and a reopen control on narrow screens.
 - Replaced marketing headings with screen names, shortened dashboard/ledger labels, removed repeated captions, and kept financial definitions available on demand. Search shows the appropriate keyboard hint for the platform.
 - Validation: production TypeScript/Vite build; **37 browser scenarios passed across runs** (33 in the final full-suite run, plus all four workflow checks after correcting their test authentication setup). Navigation-focused tests reuse demo sessions to respect the unchanged sign-in limit. Desktop, phone, landscape, short-height and enlarged-text layouts were checked. Changes are limited to web code, tests and documentation; no API, accounting or Android implementation changed.
