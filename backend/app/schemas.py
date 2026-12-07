@@ -73,6 +73,7 @@ class ApplicationInput(Strict):
     category: str = Field(default='Retail', max_length=40)
     lots: PositiveInt
     bid: Money
+    block_confirmed: bool = False
     participant_bps: Bps = 4000
     owner_bps: Bps = 6000
     loss_participant_bps: Bps = 0
@@ -107,7 +108,7 @@ class ApplicationGroupUpdate(Strict):
     request_id: UUID
     ipo_id: str
     application_ids: list[str] = Field(min_length=1, max_length=100)
-    action: Literal['not_allotted', 'review', 'unblock']
+    action: Literal['not_allotted', 'review', 'block', 'unblock']
     date: date
     reference: str = Field(default='', max_length=250)
     confirmed: bool
@@ -142,6 +143,21 @@ class CapitalInput(FinancialInput):
     participant_id: str | None = None
     application_id: str | None = None
     confirmed: bool = True
+
+
+class CapitalBatchItem(Strict):
+    participant_id: str
+    amount: Money
+    application_id: str | None = None
+
+
+class CapitalBatchInput(Strict):
+    request_id: UUID
+    kind: Literal['Advance to Participant', 'Unused Funds Returned', 'Capital Returned']
+    date: date
+    reference: Reference
+    confirmed: bool
+    items: list[CapitalBatchItem] = Field(min_length=1, max_length=100)
 
 
 class AllotmentInput(FinancialInput):

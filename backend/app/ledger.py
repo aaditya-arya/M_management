@@ -1,4 +1,5 @@
 """Transactional accounting operations. Call inside one Session.begin() unit of work."""
+import hashlib
 import json
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
@@ -6,6 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy import select, func, update
 from .models import (Application, AuditLog, Investment, Journal, LedgerAccount, LedgerEntry,
                      Participant, IPO, ProfitAgreement, ProfitAllocation, Settlement, Trade, now, uid)
+from .schemas import CapitalInput
 
 
 def fail(message, code=422):
@@ -125,6 +127,41 @@ def capital(db, user, data):
     return journal(db, user, data, kind, lines, person.id if person else None, app.id if app else None)
 
 
+def capital_batch(db, user, data):
+    key = str(data.request_id)
+    lock_ledger(db, 'capital-batch-' + key)
+    fingerprint = hashlib.sha256(data.model_dump_json().encode()).hexdigest()
+    previous = db.scalar(select(AuditLog).where(
+        AuditLog.action == 'Capital batch saved', AuditLog.entity_id == key))
+    if previous:
+        details = json.loads(previous.detail)
+        if previous.user_id != user.id or details['fingerprint'] != fingerprint:
+            fail('This save identifier belongs to another change. Refresh and try again.', 409)
+        return [get(db, Journal, jid) for jid in details['journal_ids']]
+    if not data.confirmed:
+        fail('A verified receipt/payment is required; reported transfers do not change cash')
+    scopes = [(item.participant_id, item.application_id) for item in data.items]
+    if len(scopes) != len(set(scopes)):
+        fail('Choose each participant and application scope once')
+    journals = []
+    for index, item in enumerate(data.items):
+        entry = CapitalInput(
+            kind=data.kind,
+            amount=item.amount,
+            participant_id=item.participant_id,
+            application_id=item.application_id,
+            date=data.date,
+            reference=data.reference,
+            idempotency_key=f'capital-batch-{key}-{index}',
+            confirmed=True,
+        )
+        journals.append(capital(db, user, entry))
+    audit(db, user, 'Capital batch saved', key,
+          {'fingerprint': fingerprint, 'journal_ids': [j.id for j in journals]})
+    db.flush()
+    return journals
+
+
 def application(db, user, data):
     ipo = get(db, IPO, data.ipo_id)
     for person_id in (data.participant_id, data.holder_id, data.beneficial_owner_id):
@@ -139,10 +176,13 @@ def application(db, user, data):
     amount = bid * ipo.lot_size * data.lots
     if amount > 99999999999:
         fail('Application value is above the supported limit')
+    blocked = amount if data.block_confirmed else 0
+    mandate = 'Confirmed' if data.block_confirmed else 'Pending'
     a = Application(ipo_id=ipo.id, participant_id=data.participant_id, holder_id=data.holder_id,
                     beneficial_owner_id=data.beneficial_owner_id, capital_provider_id=user.id,
                     reference=data.reference or 'APP-' + uid().replace('-', '').upper(), applied_date=data.applied_date, category=data.category,
-                    lots=data.lots, bid_paise=bid, amount_paise=amount, notes=data.notes)
+                    lots=data.lots, bid_paise=bid, amount_paise=amount, mandate_status=mandate,
+                    blocked_paise=blocked, block_confirmed=data.block_confirmed, notes=data.notes)
     db.add(a)
     db.flush()
     if data.agreement_reference:
@@ -150,7 +190,11 @@ def application(db, user, data):
                               owner_bps=data.owner_bps, loss_participant_bps=data.loss_participant_bps,
                               effective_date=data.effective_date, reference=data.agreement_reference,
                               loss_reference=data.loss_reference))
-    audit(db, user, 'Application registered', a.id, {**data.model_dump(exclude_unset=True), 'reference': a.reference})
+    audit_detail = {**data.model_dump(exclude_unset=True), 'reference': a.reference}
+    if data.block_confirmed:
+        audit_detail['block_confirmed'] = True
+        audit_detail['blocked_paise'] = blocked
+    audit(db, user, 'Application registered', a.id, audit_detail)
     return a
 
 

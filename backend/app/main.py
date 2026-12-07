@@ -338,7 +338,7 @@ def update_status(app_id: str, data: S.StateInput, user=Depends(admin), db: Sess
     if data.status != 'Not Allotted':
         ledger.eligible(a)
     transitions = {
-        'Draft': {'Submitted', 'Not Allotted', 'Rejected'}, 'Submitted': {'Mandate Pending', 'Block Confirmed', 'Not Allotted', 'Rejected'},
+        'Draft': {'Submitted', 'Block Confirmed', 'Not Allotted', 'Rejected'}, 'Submitted': {'Mandate Pending', 'Block Confirmed', 'Not Allotted', 'Rejected'},
         'Mandate Pending': {'Block Confirmed', 'Not Allotted', 'Rejected'}, 'Block Confirmed': {'Allotment Pending', 'Not Allotted', 'Rejected'},
         'Allotment Pending': {'Not Allotted', 'Rejected'},
     }
@@ -360,13 +360,13 @@ def update_status(app_id: str, data: S.StateInput, user=Depends(admin), db: Sess
 @app.post('/api/v1/applications/{app_id}/unblock')
 def unblock(app_id: str, data: S.UnblockInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     a = ledger.get(db, Application, app_id, True)
-    if not a.block_confirmed or a.unblocked:
+    if a.unblocked or (a.status in ('Allotted', 'Partially Sold', 'Fully Sold') and not a.block_confirmed):
         ledger.fail('A confirmed, unreleased mandate block is required')
     if a.status not in ('Not Allotted', 'Rejected', 'Allotted', 'Partially Sold', 'Fully Sold'):
         ledger.fail('Record the allotment outcome before confirming unblock')
     if data.date < a.applied_date:
         ledger.fail('Unblock date cannot precede the application')
-    a.unblocked, a.unblock_date, a.blocked_paise = True, data.date, 0
+    a.unblocked, a.unblock_date, a.blocked_paise, a.mandate_status = True, data.date, 0, 'Unblocked'
     ledger.audit(db, user, 'Funds unblock reported', a.id, {**data.model_dump(), 'cash_returned': False})
     return serialize(a)
 
@@ -374,6 +374,11 @@ def unblock(app_id: str, data: S.UnblockInput, user=Depends(admin), db: Session 
 @app.post('/api/v1/capital', status_code=201)
 def add_capital(data: S.CapitalInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
     return serialize(ledger.capital(db, user, data))
+
+
+@app.post('/api/v1/capital/batch', status_code=201)
+def add_capital_batch(data: S.CapitalBatchInput, user=Depends(admin), db: Session = Depends(db_session, scope='function')):
+    return [serialize(j) for j in ledger.capital_batch(db, user, data)]
 
 
 @app.post('/api/v1/applications/{app_id}/allotment', status_code=201)

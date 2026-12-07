@@ -83,9 +83,13 @@ def update(db, user, data):
                     ledger.fail('Only applications awaiting an outcome can be marked Not Allotted', 409)
                 if data.date < ipo.close_date:
                     ledger.fail('Record the outcome after the IPO closes')
-            elif not a.block_confirmed or a.unblocked or a.status not in (
+            elif data.action == 'block':
+                if a.block_confirmed or a.unblocked or a.allotted_qty or a.status not in (
+                        'Draft', 'Submitted', 'Mandate Pending', 'Allotment Pending', 'Not Allotted', 'Rejected'):
+                    ledger.fail('Select applications without a recorded block or share debit', 409)
+            elif a.unblocked or (a.status in ('Allotted', 'Partially Sold', 'Fully Sold') and not a.block_confirmed) or a.status not in (
                     'Not Allotted', 'Rejected', 'Allotted', 'Partially Sold', 'Fully Sold'):
-                ledger.fail('Select final outcomes with a confirmed block awaiting release', 409)
+                ledger.fail('Select final outcomes awaiting bank release', 409)
     for a in apps:
         detail = {'group_id': key, 'date': data.date, 'reference': data.reference,
                   'confirmed': True, 'before': a.status}
@@ -96,7 +100,13 @@ def update(db, user, data):
             # A verified final outcome does not invent submission or bank-block history.
             a.status = 'Not Allotted'
             ledger.audit(db, user, 'Application status updated', a.id, {**detail, 'status': 'Not Allotted'})
+        elif data.action == 'block':
+            a.block_confirmed, a.blocked_paise, a.mandate_status = True, a.amount_paise, 'Confirmed'
+            if a.compliance_status == 'Approved' and a.status in ('Draft', 'Submitted', 'Mandate Pending'):
+                a.status = 'Block Confirmed'
+            ledger.audit(db, user, 'Mandate block confirmed', a.id,
+                         {**detail, 'blocked_paise': a.amount_paise, 'cash_moved': False})
         else:
-            a.unblocked, a.unblock_date, a.blocked_paise = True, data.date, 0
+            a.unblocked, a.unblock_date, a.blocked_paise, a.mandate_status = True, data.date, 0, 'Unblocked'
             ledger.audit(db, user, 'Funds unblock reported', a.id, {**detail, 'cash_returned': False})
     return finish(db, user, key, fingerprint, apps)

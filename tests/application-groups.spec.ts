@@ -147,3 +147,91 @@ test('profit sharing is requested only for the first sale and saved with that sa
   expect(agreement.loss_participant_bps).toBe(5000);
   expect(after.trades.find((t: { application_id: string }) => t.application_id === app.id).pnl).toBe('248.99');
 });
+
+test('per-person bank blocks, non-allotment unblocks, and batch transfers stay simple and accurate', async ({ page }) => {
+  test.setTimeout(90000);
+  const issue = await newIssue(page);
+  const before = await (await page.request.get('/api/v1/snapshot')).json();
+  const activeCount = before.people.filter((p: { status: string }) => p.status === 'Active').length;
+  const workspace = page.getByRole('region', { name: 'IPO applicants and results' });
+
+  // 1. Add applicants without marking blocked, mark Nobody allotted, then mark blocked and unblocked in 1 click each.
+  await page.getByRole('button', { name: 'Add applicants', exact: true }).click();
+  let dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Select everyone', exact: true }).click();
+  await dialog.getByRole('button', { name: /^Add \d+ applicants$/, exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await expect(workspace.locator('.ipo-money-strip')).toContainText(`₹${(activeCount * 1000).toLocaleString('en-IN')}`);
+  await workspace.getByRole('button', { name: 'Nobody allotted', exact: true }).click();
+  dialog = page.getByRole('dialog');
+  await dialog.getByRole('checkbox', { name: /^Everyone listed received zero shares/ }).check();
+  await dialog.getByRole('button', { name: 'Save for everyone', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // Mark ₹1,000 blocked for everyone on Not Allotted rows.
+  await workspace.getByRole('button', { name: /Mark .* blocked/ }).click();
+  dialog = page.getByRole('dialog');
+  await dialog.getByRole('checkbox', { name: /^Bank \/ UPI mandates are blocked/ }).check();
+  await dialog.getByRole('button', { name: 'Save for everyone', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  const afterBlock = await (await page.request.get('/api/v1/snapshot')).json();
+  expect(Number(afterBlock.kpis.blocked) - Number(before.kpis.blocked)).toBe(activeCount * 1000);
+  expect(afterBlock.kpis.cash).toBe(before.kpis.cash);
+
+  // Verify Overview Reported blocked reflects the change.
+  await page.locator('.sidebar').getByRole('button', { name: 'Overview', exact: true }).click();
+  await expect(page.locator('.blocked-callout')).toContainText(new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(afterBlock.kpis.blocked)));
+
+  // Return to Applications and confirm Money unblocked.
+  await page.locator('.blocked-callout').click();
+  await expect(page.locator('main h1')).toHaveText('Applications');
+  await page.getByLabel('Choose IPO').selectOption(issue.id);
+  await workspace.getByRole('button', { name: /Money unblocked/ }).click();
+  dialog = page.getByRole('dialog');
+  await dialog.getByRole('checkbox', { name: /^Their bank blocks were released/ }).check();
+  await dialog.getByRole('button', { name: 'Save for everyone', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  const afterUnblock = await (await page.request.get('/api/v1/snapshot')).json();
+  expect(afterUnblock.kpis.blocked).toBe(before.kpis.blocked);
+  expect(afterUnblock.kpis.cash).toBe(before.kpis.cash);
+
+  // 2. Test batch transfer and reverse the test journals cleanly afterward.
+  await workspace.getByRole('button', { name: 'Send / return money', exact: true }).click();
+  dialog = page.getByRole('dialog');
+  const ref = `BATCH-E2E-${Date.now()}`;
+  await dialog.getByLabel('Bank / UPI reference', { exact: true }).fill(ref);
+  await dialog.getByRole('checkbox', { name: /^I have verified the actual bank/ }).check();
+  await dialog.getByRole('button', { name: /^Send / }).click();
+  await expect(dialog).toHaveCount(0);
+
+  const afterBatch = await (await page.request.get('/api/v1/snapshot')).json();
+  expect(Math.round((Number(before.kpis.cash) - Number(afterBatch.kpis.cash)) * 100)).toBe(activeCount * 100000);
+  expect(afterBatch.reconciliation.balanced).toBe(true);
+
+  const createdJournals = afterBatch.journals.filter((j: { reference: string }) => j.reference === ref);
+  expect(createdJournals).toHaveLength(activeCount);
+  for (const j of createdJournals) {
+    const rev = await page.request.post(`/api/v1/journals/${j.id}/reverse`, {
+      headers: { 'X-Requested-With': 'IPO-Ledger' },
+      data: { date: new Date().toISOString().slice(0, 10), reference: `REV-${ref}-${j.id.slice(0, 6)}`, idempotency_key: crypto.randomUUID(), reason: 'Reverse automated Playwright batch transfer test' },
+    });
+    expect(rev.ok()).toBe(true);
+  }
+
+  // 3. Adding applicants with the mandate-blocked checkbox sets blocked amounts right away and fits 320px phone width.
+  const issue2 = await newIssue(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.getByRole('button', { name: 'Add applicants', exact: true }).click();
+  dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Select everyone', exact: true }).click();
+  await dialog.getByRole('checkbox', { name: /^UPI \/ ASBA mandate already blocked/ }).check();
+  await dialog.getByRole('button', { name: /^Add \d+ applicants$/, exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  const snap2 = await (await page.request.get('/api/v1/snapshot')).json();
+  const apps2 = snap2.applications.filter((a: { ipo_id: string }) => a.ipo_id === issue2.id);
+  expect(apps2.every((a: { block_confirmed: boolean; blocked: string }) => a.block_confirmed && a.blocked === '1000.00')).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

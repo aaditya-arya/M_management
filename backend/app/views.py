@@ -53,8 +53,10 @@ def snapshot(db, user, demo):
         'capital': money(-by_account['capital']) if not pid else None,
         'cash': money(by_account['bank']) if not pid else None,
         'advances': money(by_account['advances']), 'invested': money(by_account['investments']),
-        'blocked': money(blocked), 'applications': len(apps),
+        'blocked': money(blocked), 'applied_total': money(sum(a.amount_paise for a in apps)),
+        'applications': len(apps),
         'allotments': sum(1 for a in apps if a.allotted_qty > 0),
+        'not_allotted': sum(1 for a in apps if a.status == 'Not Allotted'),
         'realized': money(net_realized), 'unrealized': money(unrealized),
         'payable': money(-by_account['payable']), 'receivables': money(by_account['receivables']),
         'suspense': money(by_account['suspense']), 'charges': money(by_account['charges']),
@@ -74,6 +76,8 @@ def snapshot(db, user, demo):
         profiles.append({**serialize(p), 'applications': len(own_apps),
                          'allotments': sum(a.allotted_qty > 0 for a in own_apps),
                          'outstanding': money(balance(db, 'advances', p.id)),
+                         'blocked': money(sum(a.blocked_paise for a in own_apps if not a.unblocked and a.block_confirmed)),
+                         'unconfirmed_block_count': sum(1 for a in own_apps if not a.block_confirmed and not a.unblocked and a.allotted_qty == 0 and a.status != 'Reconciled'),
                          'capital_advanced': money(sum(e.signed_paise for j in journals
                             if j.participant_id == p.id and j.kind == 'Advance to Participant'
                             and not any(r.reversal_of == j.id for r in journals)

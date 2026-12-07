@@ -134,3 +134,127 @@ def test_group_endpoints_are_admin_only(env):
     client.post('/api/v1/auth/login', json={'email': 'person@test.local', 'password': 'SecureTest!123'})
     assert client.post('/api/v1/application-groups/register', json=registration(env)).status_code == 403
     assert client.post('/api/v1/application-groups/update', json=update(env, [])).status_code == 403
+    assert client.post('/api/v1/capital/batch', json={
+        'request_id': str(uuid.uuid4()), 'kind': 'Advance to Participant', 'date': '2026-01-10',
+        'reference': 'PARTICIPANT-BLOCK', 'confirmed': True, 'items': [{'participant_id': env['pid'], 'amount': '100'}],
+    }).status_code == 403
+
+
+def test_group_registration_can_mark_mandates_blocked_without_moving_cash(env):
+    before = snap(env)
+    body = simple_registration(env)
+    for item in body['applications']:
+        item['block_confirmed'] = True
+    apps = env['post']('/application-groups/register', body)
+    assert all(a['block_confirmed'] and a['blocked'] == '2000.00' and a['mandate_status'] == 'Confirmed' for a in apps)
+    assert all(a['status'] == 'Draft' and a['compliance_status'] == 'Pending' for a in apps)
+    after = snap(env)
+    assert after['kpis']['blocked'] == '4000.00'
+    assert after['kpis']['applied_total'] == '4000.00'
+    assert all(p['blocked'] == '2000.00' for p in after['people'])
+    assert after['kpis']['cash'] == before['kpis']['cash']
+    assert after['kpis']['advances'] == before['kpis']['advances']
+    assert after['journals'] == before['journals']
+
+
+def test_group_block_works_on_not_allotted_and_rejects_repeats(env):
+    apps = env['post']('/application-groups/register', simple_registration(env))
+    env['post']('/application-groups/update', update(env, apps, 'not_allotted'), 200)
+    before = snap(env)
+    body = update(env, apps, 'block')
+    blocked = env['post']('/application-groups/update', body, 200)
+    assert all(a['status'] == 'Not Allotted' and a['block_confirmed'] and a['blocked'] == '2000.00' for a in blocked)
+    after = snap(env)
+    assert after['kpis']['blocked'] == '4000.00'
+    assert after['kpis']['cash'] == before['kpis']['cash']
+    assert after['kpis']['advances'] == before['kpis']['advances']
+    assert after['journals'] == before['journals']
+    assert env['post']('/application-groups/update', body, 200) == blocked
+    env['post']('/application-groups/update', update(env, apps, 'block'), 409)
+
+
+def test_unblock_works_on_not_allotted_without_prior_block_and_never_moves_cash(env):
+    apps = env['post']('/application-groups/register', simple_registration(env))
+    env['post']('/application-groups/update', update(env, apps, 'not_allotted'), 200)
+    before = snap(env)
+    body = update(env, apps, 'unblock')
+    result = env['post']('/application-groups/update', body, 200)
+    assert all(a['unblocked'] and a['blocked'] == '0.00' and a['mandate_status'] == 'Unblocked' for a in result)
+    after = snap(env)
+    assert after['kpis']['blocked'] == '0.00'
+    assert after['kpis']['cash'] == before['kpis']['cash']
+    assert after['kpis']['advances'] == before['kpis']['advances']
+    assert after['journals'] == before['journals']
+    assert env['post']('/application-groups/update', body, 200) == result
+    env['post']('/application-groups/update', update(env, apps, 'unblock'), 409)
+
+
+def test_capital_batch_advances_and_returns_are_atomic_and_idempotent(env):
+    before = snap(env)
+    batch_req = {
+        'request_id': str(uuid.uuid4()),
+        'kind': 'Advance to Participant',
+        'date': '2026-01-10',
+        'reference': 'UPI-BATCH-ADV',
+        'confirmed': True,
+        'items': [
+            {'participant_id': env['pid'], 'amount': '1500.00'},
+            {'participant_id': env['other'], 'amount': '1500.00'},
+        ],
+    }
+    journals = env['post']('/capital/batch', batch_req, 201)
+    assert len(journals) == 2
+    assert env['post']('/capital/batch', batch_req, 201) == journals
+    after = snap(env)
+    assert after['kpis']['cash'] == '2000.00'
+    assert after['kpis']['advances'] == '8000.00'
+    assert after['reconciliation']['balanced']
+    assert len(after['journals']) == len(before['journals']) + 2
+
+    # Unconfirmed batch is rejected.
+    env['post']('/capital/batch', {**batch_req, 'request_id': str(uuid.uuid4()), 'confirmed': False}, 422)
+
+    # Atomic rollback if one item exceeds available cash (2000.00 remaining).
+    env['post']('/capital/batch', {
+        'request_id': str(uuid.uuid4()),
+        'kind': 'Advance to Participant',
+        'date': '2026-01-10',
+        'reference': 'UPI-BATCH-OVER',
+        'confirmed': True,
+        'items': [
+            {'participant_id': env['pid'], 'amount': '1500.00'},
+            {'participant_id': env['other'], 'amount': '1000.00'},
+        ],
+    }, 422)
+    assert snap(env)['kpis']['cash'] == '2000.00'
+    assert len(snap(env)['journals']) == len(after['journals'])
+
+    # Batch return reduces advances atomically and rejects partial over-return.
+    env['post']('/capital/batch', {
+        'request_id': str(uuid.uuid4()),
+        'kind': 'Unused Funds Returned',
+        'date': '2026-01-10',
+        'reference': 'UPI-BATCH-RET-OVER',
+        'confirmed': True,
+        'items': [
+            {'participant_id': env['pid'], 'amount': '500.00'},
+            {'participant_id': env['other'], 'amount': '2000.00'},
+        ],
+    }, 422)
+    assert snap(env)['kpis']['advances'] == '8000.00'
+
+    env['post']('/capital/batch', {
+        'request_id': str(uuid.uuid4()),
+        'kind': 'Unused Funds Returned',
+        'date': '2026-01-10',
+        'reference': 'UPI-BATCH-RET',
+        'confirmed': True,
+        'items': [
+            {'participant_id': env['pid'], 'amount': '1500.00'},
+            {'participant_id': env['other'], 'amount': '1500.00'},
+        ],
+    }, 201)
+    final_snap = snap(env)
+    assert final_snap['kpis']['cash'] == '5000.00'
+    assert final_snap['kpis']['advances'] == '5000.00'
+    assert final_snap['reconciliation']['balanced']

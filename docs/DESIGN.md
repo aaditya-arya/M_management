@@ -25,12 +25,7 @@ summaries; they are not debit/credit cards or bank/payment integrations.
   toggles the sidebar and remembers its state after refresh.
 - Page and dashboard labels use short screen names. Repeated captions are removed;
   accounting definitions remain available through the metric help controls.
-- Applications starts with one IPO's applicants and outcomes together. Group setup
-  asks only who applied, lots and price, with automatic references. Zero-share
-  results and bank releases save together without requiring profit terms or
-  approval and never change cash. Only actual financial operations require review.
-  A missing profit/loss split is confirmed at the first sale and saved atomically
-  with it; existing agreements remain unchanged. Notes and dates are expandable.
+- Applications starts with one IPO's applicants, money summary (applied, blocked in bank, unblocked, allotted), and outcomes together. Group setup asks only who applied, lots, price, and optional mandate-block confirmation, with automatic references. Group block/unblock and zero-share results save together without requiring profit terms or approval and never change cash. Batch cash advances/returns commit atomically across multiple participants. Only actual financial operations require review. A missing profit/loss split is confirmed at the first sale and saved atomically with it; existing agreements remain unchanged. Notes and dates are expandable.
 - The capital overview switches between realized returns and posted cash flow;
   chart periods change the plotted source months. The full current capital
   position remains visible alongside the plot.

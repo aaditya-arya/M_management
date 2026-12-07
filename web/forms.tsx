@@ -73,11 +73,13 @@ export function ActionForm({action,data,onClose,onDone}:{action:Action;data:Snap
     fields=[{name:'status',label:'Review outcome',options:options(['Approved','Pending','Rejected'])},{name:'reference',label:'Professional name and review reference'}, {name:'date',label:'Review date',type:'date',value:today()}];
   } else if(kind==='status') {
     title='Update application';description='Reported mandate blocks remain separate from actual bank debits.';path=`/applications/${r.id}/status`;
-    const states:Row={'Draft':['Submitted','Rejected'],'Submitted':['Mandate Pending','Block Confirmed','Rejected'],'Mandate Pending':['Block Confirmed','Rejected'],'Block Confirmed':['Allotment Pending','Not Allotted','Rejected'],'Allotment Pending':['Not Allotted','Rejected']};
+    const states:Row={'Draft':['Block Confirmed','Submitted','Rejected'],'Submitted':['Mandate Pending','Block Confirmed','Rejected'],'Mandate Pending':['Block Confirmed','Rejected'],'Block Confirmed':['Allotment Pending','Not Allotted','Rejected'],'Allotment Pending':['Not Allotted','Rejected']};
     fields=[{name:'status',label:'Next status',options:options(states[r.status]||[])},{name:'block_amount',label:'Confirmed blocked amount (₹)',type:'number',step:'0.01',value:r.amount||'0',hint:'Used only when recording Block Confirmed.'},{name:'reference',label:'Source / mandate reference'}];
   } else if(kind==='allotment') {
     title='Confirm allotment debit';description='Creates a holding and moves cost from advances to investments. Check the actual debit and share credit.';path=`/applications/${r.id}/allotment`;
-    fields=[{name:'quantity',label:'Shares allotted',type:'number',step:'1',min:'1'}, {name:'actual_debit',label:'Actual acquisition debit (₹)',type:'number',step:'0.01',min:'0.01'},
+    const issue=data.ipos.find(i=>i.id===r.ipo_id);
+    const defaultShares=issue&&r.lots?String(Number(r.lots)*Number(issue.lot_size)):'';
+    fields=[{name:'quantity',label:'Shares allotted',type:'number',step:'1',min:'1',value:defaultShares}, {name:'actual_debit',label:'Actual acquisition debit (₹)',type:'number',step:'0.01',min:'0.01',value:r.amount?String(r.amount):''},
       {name:'purchase_charges',label:'Additional purchase charges (₹)',type:'number',step:'0.01',min:'0',value:'0'},...dates,{name:'confirmed',label:'I have verified the bank debit and share quantity',type:'confirmation'}];
   } else if(kind==='unblock') {
     title='Record mandate unblock';description='This records release in the participant’s account. It does not record capital returned to the administrator.';path=`/applications/${r.id}/unblock`;fields=dates;
