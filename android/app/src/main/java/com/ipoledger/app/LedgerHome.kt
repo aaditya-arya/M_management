@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,14 +77,19 @@ fun LedgerHome(
     onCheckUpdates: () -> Unit = {}
 ) {
     val data = model.data ?: return
-    val k = data.optJSONObject("kpis") ?: JSONObject()
-    val people = data.rows("people")
-    val apps = data.rows("applications")
-    val issues = data.optJSONObject("reconciliation")?.rows("issues") ?: emptyList()
+    val index = remember(data) { data.toSnapshotIndex() }
+    val k = index.kpis
+    val people = index.people
+    val apps = index.apps
+    val issues = index.issues
     val zone = ZoneId.of("Asia/Kolkata")
     val todayDate = LocalDate.now(zone)
     val today = todayDate.toString()
-    val upcoming = data.rows("ipos").filter { it.s("close_date") >= today }.sortedBy { it.s("open_date") }
+    val upcoming = remember(index, today) { index.ipos.filter { it.s("close_date") >= today }.sortedBy { it.s("open_date") } }
+    val activeBlockCount = remember(apps) { apps.count { it.optBoolean("block_confirmed") && !it.optBoolean("unblocked") } }
+    val unmarkedCount = remember(apps) {
+        apps.count { !it.optBoolean("block_confirmed") && !it.optBoolean("unblocked") && it.optInt("allotted_qty") == 0 && it.s("status") != "Reconciled" }
+    }
     val userName = data.optJSONObject("user")?.s("name")?.trim().orEmpty()
     val firstName = userName.substringBefore(' ').ifBlank { "there" }
     val dateLine = remember(today) {
@@ -92,6 +98,7 @@ fun LedgerHome(
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(300.dp),
+        modifier = Modifier.testTag("home-grid"),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -155,7 +162,7 @@ fun LedgerHome(
             }
         }
 
-        if (people.isEmpty() && data.rows("ipos").isEmpty() && data.rows("journals").isEmpty() && model.isAdmin) {
+        if (people.isEmpty() && index.ipos.isEmpty() && index.journals.isEmpty() && model.isAdmin) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 GlassPanel(Modifier.fillMaxWidth(), radius = 26.dp) {
                     Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -357,7 +364,12 @@ fun LedgerHome(
                 add(AccountTile("advances", "Advances", "With participants", k.s("advances"), Icons.Rounded.People, Color(0xFFEAF1FF), Color(0xFF2F64D4)) { onAccount("advances") })
                 add(AccountTile("invested", "Invested", "Unsold share cost", k.s("invested"), Icons.Rounded.PieChart, MintSoft, MintPositive) { onAccount("investments") })
                 add(AccountTile("payable", "Payable", "Participant profit", k.s("payable"), Icons.Rounded.Payments, AmberSoft, AmberWarn) { onNavigate("More", "Settlements") })
-                add(AccountTile("blocked", "Blocked", "Mandate holds", k.s("blocked"), Icons.Rounded.LockClock, MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant) { onNavigate("Applications", "") })
+                val blockedSubtitle = when {
+                    activeBlockCount > 0 -> "$activeBlockCount mandate${if (activeBlockCount == 1) "" else "s"} active"
+                    unmarkedCount > 0 -> "$unmarkedCount not marked"
+                    else -> "Mandate holds"
+                }
+                add(AccountTile("blocked", "Blocked", blockedSubtitle, k.s("blocked"), Icons.Rounded.LockClock, MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant) { onNavigate("Applications", "") })
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -512,7 +524,8 @@ fun LedgerHome(
                         "Draft" to "In draft",
                         "Block Confirmed" to "Block confirmed",
                         "Allotment Pending" to "Awaiting allotment",
-                        "Allotted" to "Shares allotted"
+                        "Allotted" to "Shares allotted",
+                        "Not Allotted" to "Not allotted"
                     ).forEach { (status, label) ->
                         Row(
                             Modifier
@@ -657,16 +670,17 @@ fun LedgerHome(
                     )
                 } else {
                     LazyRow(contentPadding = PaddingValues(20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        items(people) { person ->
+                        items(people, key = { it.s("id") }) { person ->
+                            val blockedAmt = person.s("blocked").toBigDecimalOrNull() ?: BigDecimal.ZERO
                             Surface(
                                 shape = RoundedCornerShape(18.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant,
                                 modifier = Modifier
-                                    .width(152.dp)
+                                    .width(156.dp)
                                     .clip(RoundedCornerShape(18.dp))
                                     .clickable { onOpen("person", person) }
                             ) {
-                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Surface(
                                         color = MaterialTheme.colorScheme.surface,
                                         shape = CircleShape,
@@ -683,6 +697,14 @@ fun LedgerHome(
                                     Text(person.s("name").substringBefore(' '), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(if (model.hideBalances) "₹ •••••" else currency(person.s("outstanding")), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                                     Text("Outstanding capital", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (blockedAmt > BigDecimal.ZERO) {
+                                        Text(
+                                            "Blocked: ${if (model.hideBalances) "₹ •••••" else currency(person.s("blocked"))}",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                     Text(if (model.hideBalances) "₹ •••••" else currency(person.s("pending")), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MintPositive)
                                     Text("Profit payable", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }

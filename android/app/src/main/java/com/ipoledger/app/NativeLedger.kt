@@ -42,18 +42,17 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-fun JSONObject.ledgerRecords(): List<LedgerRecordView> {
-    val journals = rows("journals")
-    return journals.map { journal ->
-        val app = rows("applications").find { it.s("id") == journal.s("application_id") }
-        val person = rows("people").find { it.s("id") == journal.s("participant_id") }
-        val ipo = rows("ipos").find { it.s("id") == app?.s("ipo_id") }
+fun JSONObject.ledgerRecords(index: SnapshotIndex = toSnapshotIndex()): List<LedgerRecordView> {
+    return index.journals.map { journal ->
+        val app = index.appsById[journal.s("application_id")]
+        val person = index.peopleById[journal.s("participant_id")]
+        val ipo = app?.let { index.iposById[it.s("ipo_id")] }
         LedgerRecordView(
             journal.s("id"), journal.s("kind"), journal.s("reference"), journal.s("date"), journal.s("created_at"),
             journal.s("participant_id"), person?.s("name") ?: "Capital provider", ipo?.s("id") ?: "", ipo?.s("company") ?: "", app?.s("reference") ?: "",
             journal.s("amount").toBigDecimalOrNull() ?: BigDecimal.ZERO,
             journal.rows("lines").map { LedgerLineView(it.s("account_code"), it.s("signed").toBigDecimal()) },
-            journals.any { it.s("reversal_of") == journal.s("id") }
+            journal.s("id") in index.reversedJournalIds
         )
     }
 }
@@ -64,7 +63,7 @@ fun shortLedgerDate(date: String): String = runCatching {
 
 @Composable
 fun LedgerSurface(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    GlassPanel(modifier.animateContentSize(), content = content)
+    GlassPanel(modifier, content = content)
 }
 
 @Composable
@@ -90,13 +89,15 @@ fun NativeLedger(
     var visible by rememberSaveable { mutableIntStateOf(if (compact) 4 else 20) }
     var expanded by rememberSaveable { mutableStateOf("") }
 
-    val records = remember(data) { data.ledgerRecords() }
+    val index = remember(data) { data.toSnapshotIndex() }
+    val records = remember(index) { data.ledgerRecords(index) }
     val scope = LedgerScope(query, person, ipo, account, kind, from, to, direction)
     val filtered = remember(records, scope) { filterLedger(records, scope) }
     val totals = remember(filtered) { ledgerTotals(filtered) }
     val balances = remember(records) { ledgerRunningCash(records) }
     val admin = data.optJSONObject("user")?.s("role") == "admin"
     val filtersCount = listOf(person, ipo, account, kind, from, to).count { it.isNotBlank() }
+    val movementKinds = remember(records) { records.map { it.kind }.distinct().sorted().map { it to it } }
 
     LedgerSurface(Modifier.fillMaxWidth()) {
         Row(
@@ -166,10 +167,10 @@ fun NativeLedger(
             exit = shrinkVertically() + fadeOut()
         ) {
             Column(Modifier.fillMaxWidth().padding(16.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ReportChoice("Person", person, listOf("" to "All people") + data.rows("people").map { it.s("id") to it.s("name") }) { person = it }
-                ReportChoice("Issue", ipo, listOf("" to "All issues") + data.rows("ipos").map { it.s("id") to it.s("company") }) { ipo = it }
+                ReportChoice("Person", person, listOf("" to "All people") + index.people.map { it.s("id") to it.s("name") }) { person = it }
+                ReportChoice("Issue", ipo, listOf("" to "All issues") + index.ipos.map { it.s("id") to it.s("company") }) { ipo = it }
                 ReportChoice("Account", account, listOf("" to "All accounts") + ledgerAccountNames.entries.map { it.key to it.value }) { account = it }
-                ReportChoice("Movement", kind, listOf("" to "All movements") + records.map { it.kind }.distinct().sorted().map { it to it }) { kind = it }
+                ReportChoice("Movement", kind, listOf("" to "All movements") + movementKinds) { kind = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlassTextField(
                         from, { from = it },
@@ -275,7 +276,7 @@ fun NativeLedger(
             Text("Change the search or filters to explore your records.", fontSize = 12.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        filtered.take(visible).forEachIndexed { index, record ->
+        filtered.take(visible).forEachIndexed { rowIndex, record ->
             val open = expanded == record.id
             val chevronAngle by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
             val isInflow = record.cash.signum() > 0
@@ -391,13 +392,13 @@ fun NativeLedger(
                             }
                         }
                     }
-                    TextButton(onClick = { data.rows("journals").find { it.s("id") == record.id }?.let { onOpen("journal", it) } }) {
+                    TextButton(onClick = { index.journals.find { it.s("id") == record.id }?.let { onOpen("journal", it) } }) {
                         Text("Open source & audit details", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.width(5.dp))
                         Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(14.dp))
                     }
                 }
-                if (index < filtered.take(visible).lastIndex) {
+                if (rowIndex < filtered.take(visible).lastIndex) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 18.dp))
                 }
             }

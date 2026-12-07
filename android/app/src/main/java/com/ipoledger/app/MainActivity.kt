@@ -38,6 +38,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModelProvider
+import org.json.JSONArray
 import org.json.JSONObject
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -134,6 +136,7 @@ fun LedgerApp(
     var selected by rememberSaveable(stateSaver = RecordStateSaver) { mutableStateOf<Pair<String, JSONObject>?>(null) }
     var form by rememberSaveable(stateSaver = RecordStateSaver) { mutableStateOf<Pair<String, JSONObject>?>(null) }
     var showUpdateSheet by rememberSaveable { mutableStateOf(false) }
+    var batchTransferContext by remember { mutableStateOf<Triple<String, JSONObject?, List<String>>?>(null) }
     var info by remember { mutableStateOf("") }
     var reportPath by rememberSaveable { mutableStateOf("") }
 
@@ -183,7 +186,7 @@ fun LedgerApp(
 
     LaunchedEffect(model.authenticated) {
         if (!model.authenticated) {
-            selected = null; form = null; showUpdateSheet = false
+            selected = null; form = null; showUpdateSheet = false; batchTransferContext = null
             destination = "Home"; section = ""; search = ""; ledgerAccount = ""
         }
     }
@@ -211,17 +214,8 @@ fun LedgerApp(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 6.dp,
-                    modifier = Modifier.size(72.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Lock, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
-                    }
-                }
-                Spacer(Modifier.height(22.dp))
+                LedgerLogoBadge(size = 64.dp)
+                Spacer(Modifier.height(18.dp))
                 Text("Ledger is locked", style = MaterialTheme.typography.headlineSmall)
                 Text(
                     "Authenticate to keep your capital private.",
@@ -244,6 +238,9 @@ fun LedgerApp(
     }
 
     val data = model.data
+    val index = remember(data) { data?.toSnapshotIndex() }
+    fun person(id: String) = index?.personName(id) ?: "Capital provider"
+    fun issue(id: String) = index?.ipoName(id) ?: "Issue"
     val navigate: (String) -> Unit = {
         destination = it; section = ""; search = ""; statusFilter = "All"; ledgerAccount = ""
     }
@@ -316,19 +313,17 @@ fun LedgerApp(
                     }
                 }
 
-                if (data == null) {
+                if (data == null || index == null) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         LiquidButton(onClick = { model.reload() }) { Text("Retry loading records") }
                     }
                     return@Column
                 }
 
-                val k = data.optJSONObject("kpis") ?: JSONObject()
-                val people = data.rows("people")
-                val ipos = data.rows("ipos")
-                val apps = data.rows("applications")
-                fun person(id: String) = people.find { it.s("id") == id }?.s("name") ?: "Capital provider"
-                fun issue(id: String) = ipos.find { it.s("id") == id }?.s("company") ?: "Issue"
+                val k = index.kpis
+                val people = index.people
+                val ipos = index.ipos
+                val apps = index.apps
 
                 PullToRefreshBox(
                     isRefreshing = model.busy,
@@ -365,6 +360,22 @@ fun LedgerApp(
                                 )
                             }
 
+                            currentDest == "Applications" -> {
+                                ApplicationsScreen(
+                                    model = model,
+                                    index = index,
+                                    search = search,
+                                    onSearch = { search = it },
+                                    statusFilter = statusFilter,
+                                    onStatusFilter = { statusFilter = it },
+                                    onOpen = { kind, row -> selected = kind to row },
+                                    onAction = { kind, row -> form = kind to row },
+                                    onOpenBatchTransfer = { kind, ipo, personIds ->
+                                        batchTransferContext = Triple(kind, ipo, personIds)
+                                    }
+                                )
+                            }
+
                             currentDest == "More" && currentSection.isBlank() -> {
                                 val userObj = data.optJSONObject("user")
                                 val userName = userObj?.s("name")?.ifBlank { "Workspace member" } ?: "Workspace member"
@@ -391,20 +402,7 @@ fun LedgerApp(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(14.dp)
                                             ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(48.dp)
-                                                        .clip(CircleShape)
-                                                        .background(Brush.linearGradient(listOf(AuroraBlue, AuroraViolet, AuroraPink))),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Text(
-                                                        userName.split(' ').take(2).joinToString("") { it.take(1) }.ifBlank { "L" },
-                                                        color = Color.White,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 16.sp
-                                                    )
-                                                }
+                                                LedgerLogoBadge(size = 46.dp)
                                                 Column(Modifier.weight(1f)) {
                                                     Text(userName, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                                                     Text(roleLabel, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -431,6 +429,18 @@ fun LedgerApp(
                                                 model.checkForUpdates()
                                             }
                                         )
+                                    }
+                                    if (model.isAdmin && !model.offline) {
+                                        item {
+                                            InfoCard(
+                                                title = "Send / return money",
+                                                subtitle = "Record advances or returns for multiple people together",
+                                                icon = Icons.Rounded.SwapHoriz,
+                                                accentBg = LimeSoft,
+                                                accentFg = EmeraldForest,
+                                                onClick = { batchTransferContext = Triple("Advance to Participant", null, emptyList()) }
+                                            )
+                                        }
                                     }
                                     items(listOf("Capital", "Investments", "Trades", "Settlements", "Transactions", "Reconciliation", "Reports")) { label ->
                                         val (icon, subtitle) = when (label) {
@@ -538,12 +548,23 @@ fun LedgerApp(
                                     currentSection == "Reconciliation" -> "issues"
                                     else -> "journals"
                                 }
-                                val list = if (key == "issues") data.optJSONObject("reconciliation")?.rows("issues") ?: emptyList() else data.rows(key)
-                                val filtered = list.filter {
-                                    statusFilter == "All" || key !in listOf("ipos", "applications", "people") || it.s("status") == statusFilter
-                                }.filter {
-                                    it.toString().contains(search, true) ||
-                                        (key == "applications" && (issue(it.s("ipo_id")) + person(it.s("participant_id"))).contains(search, true))
+                                val list = when (key) {
+                                    "ipos" -> index.ipos
+                                    "people" -> index.people
+                                    "applications" -> index.apps
+                                    "investments" -> index.investments
+                                    "trades" -> index.trades
+                                    "settlements" -> index.settlements
+                                    "issues" -> index.issues
+                                    else -> index.journals
+                                }
+                                val filtered = remember(list, statusFilter, search, key, index) {
+                                    list.filter {
+                                        statusFilter == "All" || key !in listOf("ipos", "applications", "people") || it.s("status") == statusFilter
+                                    }.filter {
+                                        search.isBlank() || it.toString().contains(search, true) ||
+                                            (key == "applications" && (issue(it.s("ipo_id")) + person(it.s("participant_id"))).contains(search, true))
+                                    }
                                 }
 
                                 LazyColumn(
@@ -616,18 +637,28 @@ fun LedgerApp(
                                             }
                                         }
                                     }
-                                    items(filtered) { row ->
+                                    items(filtered, key = { row -> row.s("id").ifBlank { row.hashCode().toString() } }) { row ->
                                         val title = when (key) {
                                             "ipos" -> row.s("company")
                                             "people" -> row.s("name")
                                             "applications" -> issue(row.s("ipo_id"))
                                             "journals" -> row.s("kind")
                                             "issues" -> row.s("title")
-                                            else -> apps.find { it.s("id") == row.s("application_id") }?.let { issue(it.s("ipo_id")) } ?: row.s("reference")
+                                            else -> index.appsById[row.s("application_id")]?.let { issue(it.s("ipo_id")) } ?: row.s("reference")
                                         }
                                         val subtitle = when (key) {
-                                            "ipos" -> "${row.s("status")} · ${currency(row.s("price"))} · closes ${row.s("close_date")}"
-                                            "people" -> "Advance ${if (model.hideBalances) "••••" else currency(row.s("outstanding"))} · payable ${if (model.hideBalances) "••••" else currency(row.s("pending"))}"
+                                            "ipos" -> {
+                                                val ipoApps = index.appsByIpo[row.s("id")].orEmpty()
+                                                val appliedSum = ipoApps.fold(BigDecimal.ZERO) { acc, a -> acc + (a.s("amount").toBigDecimalOrNull() ?: BigDecimal.ZERO) }
+                                                val summary = if (ipoApps.isEmpty()) "closes ${row.s("close_date")}"
+                                                else "${ipoApps.size} applied · ${if (model.hideBalances) "••••" else currency(appliedSum.toPlainString())}"
+                                                "${row.s("status")} · ${currency(row.s("price"))} · $summary"
+                                            }
+                                            "people" -> {
+                                                val blockedAmt = row.s("blocked").toBigDecimalOrNull() ?: BigDecimal.ZERO
+                                                val blockedNote = if (blockedAmt > BigDecimal.ZERO) " · blocked ${if (model.hideBalances) "••••" else currency(row.s("blocked"))}" else ""
+                                                "Advance ${if (model.hideBalances) "••••" else currency(row.s("outstanding"))}$blockedNote · payable ${if (model.hideBalances) "••••" else currency(row.s("pending"))}"
+                                            }
                                             "applications" -> "${person(row.s("participant_id"))} · ${row.s("status")}\n${row.s("reference")} · ${if (model.hideBalances) "••••" else currency(row.s("amount"))}"
                                             "issues" -> row.s("detail")
                                             "investments" -> "${row.optInt("remaining_qty")} shares · cost ${if (model.hideBalances) "••••" else currency(row.s("remaining_cost"))}"
@@ -645,7 +676,7 @@ fun LedgerApp(
                                         }
                                         InfoCard(title, subtitle, icon = rowIcon) {
                                             if (key == "issues") {
-                                                apps.find { it.s("id") == row.s("application_id") }?.let { selected = "application" to it }
+                                                index.appsById[row.s("application_id")]?.let { selected = "application" to it }
                                             } else {
                                                 val itemKind = when (key) {
                                                     "ipos" -> "ipo"
@@ -693,6 +724,7 @@ fun LedgerApp(
             containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
         ) {
+            var showAuditDetails by remember(kind, row.s("id")) { mutableStateOf(false) }
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -705,23 +737,100 @@ fun LedgerApp(
                     if (kind == "person") row.s("name") else if (kind == "ipo") row.s("company") else row.s("reference").ifBlank { kind.replaceFirstChar { it.uppercase() } },
                     style = MaterialTheme.typography.headlineSmall
                 )
-                if (kind == "application") {
-                    StatusPill("Draft → Submitted → Mandate → Block → Allotment → Sales → Reconciled", StatusTone.Aurora)
+                if (kind == "application" && index != null) {
+                    val status = row.s("status")
+                    val isZeroOutcome = status in setOf("Not Allotted", "Rejected") || (status == "Reconciled" && row.optInt("allotted_qty") == 0)
+                    val pathText = if (isZeroOutcome) {
+                        val blockPart = if (row.optBoolean("block_confirmed") || row.optBoolean("unblocked")) "Mandate Blocked" else "Block Not Marked"
+                        val releasePart = if (row.optBoolean("unblocked")) "Unblocked" else "Unblock Pending"
+                        "Applied → $blockPart → $status → $releasePart"
+                    } else {
+                        "Applied → Block Confirmed → Allotted → Sold → Reconciled"
+                    }
+                    StatusPill(pathText, if (row.optInt("allotted_qty") > 0) StatusTone.Mint else StatusTone.Aurora)
                 }
-                val hidden = setOf("id", "capital_provider_id", "participant_id", "holder_id", "beneficial_owner_id", "ipo_id", "application_id", "investment_id", "created_by", "idempotency_key")
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        val keys = row.keys().asSequence().filter { it !in hidden && it != "lines" }.toList()
-                        keys.forEachIndexed { idx, key ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(15.dp)) {
-                                Text(key.replace('_', ' ').replaceFirstChar { it.uppercase() }, Modifier.weight(1f), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(row.s(key).ifBlank { "—" }, Modifier.weight(1.2f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+
+                if (kind == "application" && index != null) {
+                    val agreement = index.agreementsByApp[row.s("id")]
+                    val isZeroOutcome = row.s("status") in setOf("Not Allotted", "Rejected") || (row.s("status") == "Reconciled" && row.optInt("allotted_qty") == 0)
+                    val blockLabel = when {
+                        row.optBoolean("unblocked") -> "Unblocked on ${row.s("unblock_date")} (not a cash receipt)"
+                        row.optBoolean("block_confirmed") -> "Blocked ${currency(row.s("blocked"))} in bank"
+                        else -> "Block not marked yet"
+                    }
+                    val primaryRows = listOf(
+                        "IPO" to issue(row.s("ipo_id")),
+                        "Applicant" to person(row.s("participant_id")),
+                        "Applied date" to row.s("applied_date"),
+                        "Lots & amount" to "${row.optInt("lots")} lot(s) · ${currency(row.s("amount"))}",
+                        "Bank block" to blockLabel,
+                        "Allotment" to if (row.optInt("allotted_qty") > 0) "${row.optInt("allotted_qty")} shares · ${currency(row.s("debit"))}" else "0 shares · ₹0.00",
+                        "Profit split" to (agreement?.let { "${it.optInt("owner_bps") / 100}% you / ${it.optInt("participant_bps") / 100}% participant" } ?: "Only needed when selling shares")
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            primaryRows.forEachIndexed { idx, (label, value) ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text(label, Modifier.weight(0.9f), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(value.ifBlank { "—" }, Modifier.weight(1.3f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                }
+                                if (idx < primaryRows.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             }
-                            if (idx < keys.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        }
+                    }
+                    if (!isZeroOutcome || showAuditDetails) {
+                        val extraRows = buildList {
+                            add("Reference" to row.s("reference"))
+                            add("Securities holder" to person(row.s("holder_id")))
+                            add("Beneficial owner" to person(row.s("beneficial_owner_id")))
+                            add("Professional review" to "${row.s("compliance_status")} · ${row.s("compliance_reference").ifBlank { "No reference" }}")
+                            if (agreement != null) {
+                                add("Profit agreement" to agreement.s("reference"))
+                                add("Separate loss share" to "${agreement.optInt("loss_participant_bps") / 100}% · ${agreement.s("loss_reference")}")
+                            }
+                            if (row.s("notes").isNotBlank()) add("Notes" to row.s("notes"))
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                extraRows.forEachIndexed { idx, (label, value) ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Text(label, Modifier.weight(0.9f), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(value.ifBlank { "—" }, Modifier.weight(1.3f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                    }
+                                    if (idx < extraRows.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                }
+                            }
+                        }
+                    }
+                    if (isZeroOutcome) {
+                        TextButton(onClick = { showAuditDetails = !showAuditDetails }) {
+                            Text(if (showAuditDetails) "Hide reference & audit details" else "Show reference & audit details")
+                        }
+                    }
+                } else {
+                    val hidden = setOf("id", "capital_provider_id", "participant_id", "holder_id", "beneficial_owner_id", "ipo_id", "application_id", "investment_id", "created_by", "idempotency_key")
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val keys = row.keys().asSequence().filter { it !in hidden && it != "lines" }.toList()
+                            keys.forEachIndexed { idx, key ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(15.dp)) {
+                                    Text(key.replace('_', ' ').replaceFirstChar { it.uppercase() }, Modifier.weight(1f), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(row.s(key).ifBlank { "—" }, Modifier.weight(1.2f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                }
+                                if (idx < keys.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            }
                         }
                     }
                 }
@@ -730,26 +839,35 @@ fun LedgerApp(
                         Text("${line.s("account_code")}: ${currency(line.s("signed"))}", fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
                 }
-                if (kind == "application") {
-                    val people = model.data?.rows("people") ?: emptyList()
-                    listOf("participant_id" to "Applicant", "holder_id" to "Securities holder", "beneficial_owner_id" to "Beneficial owner").forEach { (key, label) ->
-                        Text("$label: ${people.find { it.s("id") == row.s(key) }?.s("name") ?: row.s(key)}", fontSize = 13.sp)
-                    }
-                    model.data?.rows("agreements")?.find { it.s("application_id") == row.s("id") }?.let { agreement ->
-                        Text("Frozen profit share: ${agreement.optInt("participant_bps") / 100.0}% participant. Separately agreed loss share: ${agreement.optInt("loss_participant_bps") / 100.0}%.", fontSize = 13.sp)
-                        Text("${agreement.s("reference")} · ${agreement.s("loss_reference")}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
                 if (model.isAdmin && !model.offline) {
                     fun act(label: String, key: String) = @Composable {
                         LiquidButton(onClick = { form = key to row }, modifier = Modifier.fillMaxWidth()) { Text(label) }
                     }
-                    if (kind == "application") {
-                        if (row.s("status") == "Draft") act("Record professional review", "review")()
-                        if (row.s("compliance_status") == "Approved" && row.s("status") in listOf("Draft", "Submitted", "Mandate Pending", "Block Confirmed", "Allotment Pending")) act("Update application status", "status")()
-                        if (row.s("status") in listOf("Block Confirmed", "Allotment Pending")) act("Confirm allotment debit", "allotment")()
-                        if (row.s("status") in listOf("Not Allotted", "Rejected", "Allotted", "Partially Sold", "Fully Sold") && !row.optBoolean("unblocked") && row.optBoolean("block_confirmed")) act("Record funds unblock", "unblock")()
-                        if (row.s("status") in listOf("Allotted", "Partially Sold")) act("Record share sale", "sale")()
+                    if (kind == "application" && index != null) {
+                        val status = row.s("status")
+                        if (status == "Draft") act("Record professional review", "review")()
+                        if (!row.optBoolean("block_confirmed") && !row.optBoolean("unblocked") && row.optInt("allotted_qty") == 0 && status != "Reconciled") {
+                            OutlinedButton(
+                                onClick = {
+                                    val todayStr = LocalDate.now(ZoneId.of("Asia/Kolkata")).toString()
+                                    val body = JSONObject()
+                                        .put("request_id", UUID.randomUUID().toString())
+                                        .put("ipo_id", row.s("ipo_id"))
+                                        .put("application_ids", JSONArray().put(row.s("id")))
+                                        .put("action", "block")
+                                        .put("date", todayStr)
+                                        .put("confirmed", true)
+                                    model.submit("/application-groups/update", body) { selected = null }
+                                },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                shape = RoundedCornerShape(28.dp),
+                                enabled = !model.busy
+                            ) { Text("Mark ${currency(row.s("amount"))} blocked") }
+                        }
+                        if (row.s("compliance_status") == "Approved" && status in listOf("Draft", "Submitted", "Mandate Pending", "Block Confirmed", "Allotment Pending")) act("Update application status", "status")()
+                        if (row.s("compliance_status") == "Approved" && status in listOf("Block Confirmed", "Allotment Pending")) act("Confirm allotment debit", "allotment")()
+                        if (!row.optBoolean("unblocked") && (status in listOf("Not Allotted", "Rejected") || (row.optBoolean("block_confirmed") && status in listOf("Allotted", "Partially Sold", "Fully Sold")))) act("Record funds unblock", "unblock")()
+                        if (status in listOf("Allotted", "Partially Sold")) act("Record share sale", "sale")()
                         OutlinedButton(
                             onClick = { upload.launch(arrayOf("application/pdf", "image/png", "image/jpeg")) },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -762,19 +880,49 @@ fun LedgerApp(
                         if (row.optInt("remaining_qty") > 0) act("Record sale", "sale")()
                     }
                     if (kind == "trade" && !row.optBoolean("received")) act("Confirm actual bank receipt", "receipt")()
-                    if (kind == "person") act("Record capital return", "return")()
-                    if (kind == "journal" && row.s("kind") != "Correction / reversal" && model.data?.rows("journals")?.none { it.s("reversal_of") == row.s("id") } == true) {
+                    if (kind == "person") {
+                        LiquidButton(
+                            onClick = {
+                                val pid = row.s("id")
+                                val out = row.s("outstanding").toBigDecimalOrNull() ?: BigDecimal.ZERO
+                                val initialKind = if (out > BigDecimal.ZERO) "Unused Funds Returned" else "Advance to Participant"
+                                selected = null
+                                batchTransferContext = Triple(initialKind, null, listOf(pid))
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Send / return money") }
+                        OutlinedButton(
+                            onClick = { form = "return" to row },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(28.dp)
+                        ) { Text("Record capital return") }
+                    }
+                    if (kind == "journal" && row.s("kind") != "Correction / reversal" && row.s("id") !in (index?.reversedJournalIds ?: emptySet())) {
                         act("Post verified correction / reversal", "reverse")()
                     }
                 }
-                if (kind == "person") {
+                if (kind == "person" && index != null) {
                     Text("Applications", style = MaterialTheme.typography.titleMedium)
-                    model.data?.rows("applications")?.filter { it.s("participant_id") == row.s("id") }?.forEach { a ->
-                        InfoCard(a.s("reference"), a.s("status"), icon = Icons.Rounded.Description) { selected = "application" to a }
+                    index.apps.filter { it.s("participant_id") == row.s("id") }.forEach { a ->
+                        InfoCard(issue(a.s("ipo_id")), "${a.s("reference")} · ${a.s("status")}", icon = Icons.Rounded.Description) { selected = "application" to a }
                     }
                 }
                 Spacer(Modifier.height(28.dp))
             }
+        }
+    }
+
+    batchTransferContext?.let { (transferKind, transferIpo, transferPeople) ->
+        if (index != null) {
+            BatchTransferSheet(
+                model = model,
+                index = index,
+                initialKind = transferKind,
+                ipo = transferIpo,
+                defaultPersonIds = transferPeople,
+                onDismiss = { batchTransferContext = null },
+                onDone = { batchTransferContext = null }
+            )
         }
     }
 
@@ -805,11 +953,19 @@ fun LedgerApp(
                         Triple("ipo", "Add issue", Icons.AutoMirrored.Rounded.ShowChart),
                         Triple("person", "Add participant", Icons.Rounded.PersonAdd),
                         Triple("application", "Register application", Icons.Rounded.Description),
+                        Triple("batch", "Send / return money (batch)", Icons.Rounded.SwapHoriz),
                         Triple("capital", "Capital movement", Icons.Rounded.AccountBalanceWallet),
-                        Triple("sale", "Record sale", Icons.Rounded.SwapHoriz),
+                        Triple("sale", "Record sale", Icons.AutoMirrored.Rounded.TrendingUp),
                         Triple("settlement", "Profit settlement", Icons.Rounded.Payments)
                     ).forEach { (key, label, icon) ->
-                        InfoCard(label, "Tap to enter details", icon = icon) { form = key to JSONObject() }
+                        InfoCard(label, "Tap to enter details", icon = icon) {
+                            if (key == "batch") {
+                                form = null
+                                batchTransferContext = Triple("Advance to Participant", null, emptyList())
+                            } else {
+                                form = key to JSONObject()
+                            }
+                        }
                     }
                     Spacer(Modifier.height(16.dp))
                 }
@@ -898,15 +1054,22 @@ fun LoginScreen(model: LedgerModel) {
                     ) {
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
-                            Text(
-                                "Ledger",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                            )
+                            Row(
+                                Modifier.padding(start = 8.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                LedgerLogoBadge(size = 24.dp)
+                                Text(
+                                    "Ledger",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         }
                     }
 
@@ -916,28 +1079,14 @@ fun LoginScreen(model: LedgerModel) {
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
                                 "Personal",
                                 style = MaterialTheme.typography.displaySmall,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
-                            Surface(
-                                shape = CircleShape,
-                                color = AuroraBlush.copy(alpha = 0.85f),
-                                border = BorderStroke(1.dp, AuroraViolet.copy(alpha = 0.35f)),
-                                modifier = Modifier.size(38.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Rounded.AccountBalanceWallet,
-                                        null,
-                                        Modifier.size(18.dp),
-                                        tint = ObsidianInk
-                                    )
-                                }
-                            }
+                            LedgerLogoBadge(size = 40.dp)
                         }
                         Text(
                             "Ledger Solutions",
@@ -1015,6 +1164,7 @@ fun LoginScreen(model: LedgerModel) {
                                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", Modifier.size(18.dp))
                             }
                         }
+                        LedgerLogoBadge(size = 30.dp)
                         Text("Ledger", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = MaterialTheme.colorScheme.onBackground)
                     }
                     Spacer(Modifier.height(26.dp))
@@ -1095,9 +1245,15 @@ data class EntryField(
 @Composable
 fun EntrySheet(kind: String, row: JSONObject, model: LedgerModel, onDismiss: () -> Unit, onDone: () -> Unit) {
     val data = model.data ?: return
+    val index = remember(data) { data.toSnapshotIndex() }
     val today = LocalDate.now(ZoneId.of("Asia/Kolkata")).toString()
-    val people = data.rows("people").map { it.s("id") to it.s("name") }
-    val apps = data.rows("applications").map { it.s("id") to it.s("reference") }
+    val people = remember(index) { index.people.map { it.s("id") to it.s("name") } }
+    val apps = remember(index) { index.apps.map { it.s("id") to "${it.s("reference")} · ${index.ipoName(it.s("ipo_id"))}" } }
+    val saleApps = remember(index) {
+        val held = index.apps.filter { (index.investmentsByApp[it.s("id")]?.optInt("remaining_qty") ?: 0) > 0 }
+            .map { it.s("id") to "${it.s("reference")} · ${index.personName(it.s("participant_id"))}" }
+        held.ifEmpty { apps }
+    }
     val dateField = EntryField("date", "Date (YYYY-MM-DD)", today)
     val ref = EntryField("reference", "Verified source / payment reference")
     fun choice(key: String, label: String, values: List<String>) = EntryField(key, label, choices = values.map { it to it })
@@ -1112,7 +1268,7 @@ fun EntrySheet(kind: String, row: JSONObject, model: LedgerModel, onDismiss: () 
             path = "/ipos"
             listOf(
                 EntryField("company", "Company name"),
-                EntryField("symbol", "Short label"),
+                EntryField("symbol", "Short label", optional = true),
                 choice("category", "Category", listOf("Mainboard", "SME")),
                 EntryField("open_date", "Opening date", today),
                 EntryField("close_date", "Closing date", today),
@@ -1129,21 +1285,18 @@ fun EntrySheet(kind: String, row: JSONObject, model: LedgerModel, onDismiss: () 
         }
         "application" -> {
             path = "/applications"
+            val initialIpo = index.iposById[row.s("ipo_id")] ?: index.ipos.firstOrNull()
+            val initialDate = initialIpo?.let {
+                val open = it.s("open_date"); val close = it.s("close_date")
+                when { open.isNotBlank() && today < open -> open; close.isNotBlank() && today > close -> close; else -> today }
+            } ?: today
             listOf(
-                EntryField("ipo_id", "Issue", choices = data.rows("ipos").map { it.s("id") to it.s("company") }),
+                EntryField("ipo_id", "Issue", initial = initialIpo?.s("id") ?: "", choices = index.ipos.map { it.s("id") to it.s("company") }),
                 EntryField("participant_id", "Applicant", choices = people),
-                EntryField("holder_id", "Securities holder", choices = people),
-                EntryField("beneficial_owner_id", "Beneficial owner", choices = people),
-                EntryField("reference", "Application reference"),
-                EntryField("applied_date", "Application date", today),
+                EntryField("applied_date", "Application date", initialDate),
                 amount("lots", "Lots", "1"),
-                amount("bid", "Bid price (INR)"),
-                amount("participant_percent", "Participant profit share (%)"),
-                amount("owner_percent", "Capital provider profit share (%)"),
-                amount("loss_percent", "Separately agreed participant loss share (%)", "0"),
-                EntryField("agreement_reference", "Profit agreement reference"),
-                EntryField("loss_reference", "Separate loss agreement reference"),
-                EntryField("effective_date", "Agreement effective date", today)
+                amount("bid", "Bid price (INR)", initialIpo?.s("price") ?: ""),
+                EntryField("notes", "Notes", optional = true)
             )
         }
         "capital", "return" -> {
@@ -1169,7 +1322,7 @@ fun EntrySheet(kind: String, row: JSONObject, model: LedgerModel, onDismiss: () 
         "status" -> {
             path = "/applications/${row.s("id")}/status"
             val states = when (row.s("status")) {
-                "Draft" -> listOf("Submitted", "Rejected")
+                "Draft" -> listOf("Block Confirmed", "Submitted", "Rejected")
                 "Submitted" -> listOf("Mandate Pending", "Block Confirmed", "Rejected")
                 "Mandate Pending" -> listOf("Block Confirmed", "Rejected")
                 "Block Confirmed" -> listOf("Allotment Pending", "Not Allotted", "Rejected")
@@ -1183,9 +1336,11 @@ fun EntrySheet(kind: String, row: JSONObject, model: LedgerModel, onDismiss: () 
         }
         "allotment" -> {
             path = "/applications/${row.s("id")}/allotment"
+            val issue = index.iposById[row.s("ipo_id")]
+            val defaultShares = if (issue != null && row.optInt("lots") > 0) (row.optInt("lots") * issue.optInt("lot_size", 1)).toString() else ""
             listOf(
-                amount("quantity", "Shares allotted"),
-                amount("actual_debit", "Actual debit (INR)"),
+                amount("quantity", "Shares allotted", defaultShares),
+                amount("actual_debit", "Actual debit (INR)", row.s("amount")),
                 amount("purchase_charges", "Purchase charges (INR)", "0"),
                 dateField,
                 ref,
@@ -1195,7 +1350,7 @@ fun EntrySheet(kind: String, row: JSONObject, model: LedgerModel, onDismiss: () 
         "sale" -> {
             path = "/trades"
             listOf(
-                EntryField("application_id", "Application", row.s("application_id").ifBlank { row.s("id") }, choices = apps),
+                EntryField("application_id", "Application", row.s("application_id").ifBlank { row.s("id") }, choices = saleApps),
                 amount("quantity", "Shares sold"),
                 amount("price", "Sale price per share (INR)"),
                 amount("charges", "Actual total charges (INR)", "0"),
@@ -1228,6 +1383,14 @@ fun EntrySheet(kind: String, row: JSONObject, model: LedgerModel, onDismiss: () 
             }
         }
     }
+    var importUrl by rememberSaveable(kind) { mutableStateOf("") }
+    var importStatus by rememberSaveable(kind) { mutableStateOf("") }
+    var splitParticipantPct by rememberSaveable(kind, row.s("id")) { mutableStateOf("") }
+    var splitLossPct by rememberSaveable(kind, row.s("id")) { mutableStateOf("0") }
+    var splitConfirmed by rememberSaveable(kind, row.s("id")) { mutableStateOf(false) }
+    val selectedSaleAppId = values["application_id"] ?: ""
+    val needsSaleSplit = kind == "sale" && selectedSaleAppId.isNotBlank() && index.agreementsByApp[selectedSaleAppId] == null
+
     val idempotency = rememberSaveable(kind, row.s("id")) { UUID.randomUUID().toString() }
     var localError by rememberSaveable { mutableStateOf("") }
 
@@ -1241,6 +1404,50 @@ fun EntrySheet(kind: String, row: JSONObject, model: LedgerModel, onDismiss: () 
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(kind.replaceFirstChar { it.uppercase() } + " entry", style = MaterialTheme.typography.headlineSmall)
                 Text("Enter the details from your verified record.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (kind == "ipo") {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Start with an IPOji link (optional)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            GlassTextField(
+                                value = importUrl,
+                                onValueChange = { importUrl = it },
+                                label = { Text("IPOji page link") },
+                                placeholder = { Text("https://www.ipoji.com/ipo/company-ipo") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                            )
+                            FilledTonalButton(
+                                onClick = {
+                                    importStatus = ""
+                                    model.importIpoPreview(
+                                        importUrl,
+                                        onResult = { res ->
+                                            val f = res.optJSONObject("fields") ?: JSONObject()
+                                            listOf("company", "category", "open_date", "close_date", "allotment_date", "listing_date", "price_low", "price", "lot_size", "registrar").forEach { key ->
+                                                val v = f.s(key)
+                                                if (v.isNotBlank()) values[key] = v
+                                            }
+                                            if (f.s("status").isNotBlank()) values["status"] = f.s("status")
+                                            if (res.s("source_url").isNotBlank()) {
+                                                values["official_url"] = res.s("source_url")
+                                                values["notes"] = "Imported from ${res.s("source_url")} on ${res.s("fetched_at")}. Review before saving."
+                                            }
+                                            importStatus = "Details filled. Review and edit below before saving."
+                                        },
+                                        onError = { err -> localError = err }
+                                    )
+                                },
+                                enabled = !model.busy && importUrl.isNotBlank()
+                            ) { Text("Fill from link") }
+                            if (importStatus.isNotBlank()) Text(importStatus, fontSize = 12.sp, color = MintPositive)
+                        }
+                    }
+                }
                 fields.filter { !it.confirmation }.forEach { f ->
                     var expanded by remember(f.key) { mutableStateOf(false) }
                     if (f.choices.isNotEmpty()) {
@@ -1255,7 +1462,16 @@ fun EntrySheet(kind: String, row: JSONObject, model: LedgerModel, onDismiss: () 
                             )
                             ExposedDropdownMenu(expanded, { expanded = false }) {
                                 f.choices.forEach { (value, label) ->
-                                    DropdownMenuItem(text = { Text(label) }, onClick = { values[f.key] = value; expanded = false })
+                                    DropdownMenuItem(text = { Text(label) }, onClick = {
+                                        values[f.key] = value
+                                        if (kind == "application" && f.key == "ipo_id") {
+                                            index.iposById[value]?.let { issue ->
+                                                values["bid"] = issue.s("price")
+                                            }
+                                        }
+                                        if (kind == "sale" && f.key == "application_id") splitConfirmed = false
+                                        expanded = false
+                                    })
                                 }
                             }
                         }
@@ -1268,6 +1484,43 @@ fun EntrySheet(kind: String, row: JSONObject, model: LedgerModel, onDismiss: () 
                             modifier = Modifier.fillMaxWidth(),
                             keyboardOptions = KeyboardOptions(keyboardType = if (f.number) KeyboardType.Decimal else KeyboardType.Text)
                         )
+                    }
+                }
+                if (needsSaleSplit) {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Split the sale result", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text("First sale for this application: confirm the agreed profit and loss shares.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                GlassTextField(
+                                    value = splitParticipantPct,
+                                    onValueChange = { splitParticipantPct = it; splitConfirmed = false },
+                                    label = { Text("Participant gets (%)") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    modifier = Modifier.weight(1f),
+                                    singleLine = true
+                                )
+                                GlassTextField(
+                                    value = splitLossPct,
+                                    onValueChange = { splitLossPct = it; splitConfirmed = false },
+                                    label = { Text("Covers losses (%)") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    modifier = Modifier.weight(1f),
+                                    singleLine = true
+                                )
+                            }
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { splitConfirmed = !splitConfirmed },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(checked = splitConfirmed, onCheckedChange = { splitConfirmed = it })
+                                Text("These are our agreed profit and loss shares.", fontSize = 12.sp)
+                            }
+                        }
                     }
                 }
                 AnimatedVisibility(localError.isNotBlank(), enter = fadeIn() + slideInVertically { it / 3 }) {
@@ -1297,15 +1550,32 @@ fun EntrySheet(kind: String, row: JSONObject, model: LedgerModel, onDismiss: () 
                             body.put(
                                 f.key,
                                 if (f.confirmation) true
-                                else if (f.key in listOf("lots", "lot_size", "quantity", "participant_bps", "owner_bps", "loss_participant_bps")) values[f.key]!!.toInt()
+                                else if (f.key in listOf("lots", "lot_size", "quantity")) values[f.key]!!.toInt()
                                 else values[f.key]
                             )
                         }
                         if (kind == "application") {
-                            listOf("participant_percent" to "participant_bps", "owner_percent" to "owner_bps", "loss_percent" to "loss_participant_bps").forEach { (input, output) ->
-                                body.put(output, BigDecimal(body.getString(input)).movePointRight(2).intValueExact())
-                                body.remove(input)
-                            }
+                            val pid = body.getString("participant_id")
+                            body.put("holder_id", pid)
+                            body.put("beneficial_owner_id", pid)
+                        }
+                        if (kind == "sale" && needsSaleSplit) {
+                            require(splitParticipantPct.isNotBlank()) { "Participant gets (%) is required for the first sale" }
+                            require(splitConfirmed) { "Confirm the agreed profit and loss shares" }
+                            val pBps = BigDecimal(splitParticipantPct.trim()).movePointRight(2).intValueExact()
+                            val lBps = BigDecimal(splitLossPct.trim().ifBlank { "0" }).movePointRight(2).intValueExact()
+                            require(pBps in 0..10000 && lBps in 0..10000) { "Percentages must be between 0 and 100" }
+                            body.put(
+                                "agreement",
+                                JSONObject()
+                                    .put("participant_bps", pBps)
+                                    .put("owner_bps", 10000 - pBps)
+                                    .put("loss_participant_bps", lBps)
+                                    .put("effective_date", body.getString("date"))
+                                    .put("agreement_reference", "")
+                                    .put("loss_reference", "")
+                                    .put("confirmed", true)
+                            )
                         }
                         if (kind in listOf("capital", "return") && body.optString("participant_id").isBlank()) body.put("participant_id", JSONObject.NULL)
                         if (kind in listOf("capital", "return", "allotment", "sale", "receipt", "settlement", "reverse")) body.put("idempotency_key", idempotency)

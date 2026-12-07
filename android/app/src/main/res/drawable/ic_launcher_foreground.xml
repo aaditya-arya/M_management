@@ -1,0 +1,53 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Three precision ascending ledger bars inside the 66dp adaptive safe zone -->
+    <path android:pathData="M34,54C34,51.791 35.791,50 38,50L42,50C44.209,50 46,51.791 46,54L46,72C46,74.209 44.209,76 42,76L38,76C35.791,76 34,74.209 34,72Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="34"
+                android:startY="50"
+                android:endX="46"
+                android:endY="76"
+                android:type="linear">
+                <item android:color="#D9F596" android:offset="0.0"/>
+                <item android:color="#95CC46" android:offset="1.0"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M48,32C48,29.791 49.791,28 52,28L56,28C58.209,28 60,29.791 60,32L60,72C60,74.209 58.209,76 56,76L52,76C49.791,76 48,74.209 48,72Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="48"
+                android:startY="28"
+                android:endX="60"
+                android:endY="76"
+                android:type="linear">
+                <item android:color="#ECFFB8" android:offset="0.0"/>
+                <item android:color="#A8D252" android:offset="0.6"/>
+                <item android:color="#34D399" android:offset="1.0"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M62,42C62,39.791 63.791,38 66,38L70,38C72.209,38 74,39.791 74,42L74,72C74,74.209 72.209,76 70,76L66,76C63.791,76 62,74.209 62,72Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="62"
+                android:startY="38"
+                android:endX="74"
+                android:endY="76"
+                android:type="linear">
+                <item android:color="#C7F27B" android:offset="0.0"/>
+                <item android:color="#34D399" android:offset="1.0"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Subtle ledger base dot -->
+    <path
+        android:fillColor="#F4FCE4"
+        android:fillAlpha="0.92"
+        android:pathData="M68,29m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0"/>
+</vector>

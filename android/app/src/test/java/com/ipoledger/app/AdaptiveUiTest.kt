@@ -232,6 +232,74 @@ class AdaptiveUiTest {
         screenshot("android-update-sheet")
     }
 
+    @Test @Config(qualifiers = "w320dp-h568dp-mdpi")
+    fun applicationsScreenShowsMoneySummaryAndBulkBlockActionsOnSmallPhone() {
+        val model = demoModel().apply {
+            data = JSONObject("""{
+              "demo":false,"as_of":"2026-12-07T00:00:00Z","user":{"name":"Aaditya","role":"admin"},
+              "kpis":{"capital":"202000","cash":"202000","advances":"0","invested":"0","realized":"0","blocked":"0","payable":"0","receivables":"0","suspense":"0","entitlement":"0","unrealized":"0","applications":2,"allotments":0,"unpriced_holdings":0},
+              "people":[
+                {"id":"p1","name":"Aaditya","status":"Active","outstanding":"0","pending":"0","blocked":"0"},
+                {"id":"p2","name":"Jayendra","status":"Active","outstanding":"0","pending":"0","blocked":"0"},
+                {"id":"p3","name":"Prince","status":"Active","outstanding":"0","pending":"0","blocked":"0"}
+              ],
+              "ipos":[{"id":"ipo1","company":"Matangi Rubber","category":"Mainboard","open_date":"2026-12-01","close_date":"2026-12-03","allotment_date":"2026-12-04","listing_date":"2026-12-08","price_low":"163.00","price":"172.00","lot_size":87,"status":"Allotment Pending"}],
+              "applications":[
+                {"id":"a1","ipo_id":"ipo1","participant_id":"p1","holder_id":"p1","beneficial_owner_id":"p1","reference":"APP-1","applied_date":"2026-12-03","lots":1,"bid":"172.00","amount":"14964.00","status":"Not Allotted","mandate_status":"Pending","blocked":"0.00","block_confirmed":false,"unblocked":false,"compliance_status":"Pending","allotted_qty":0,"debit":"0.00"},
+                {"id":"a2","ipo_id":"ipo1","participant_id":"p2","holder_id":"p2","beneficial_owner_id":"p2","reference":"APP-2","applied_date":"2026-12-03","lots":1,"bid":"172.00","amount":"14964.00","status":"Not Allotted","mandate_status":"Pending","blocked":"0.00","block_confirmed":false,"unblocked":false,"compliance_status":"Pending","allotted_qty":0,"debit":"0.00"}
+              ],
+              "agreements":[],"investments":[],"trades":[],"settlements":[],"journals":[],"monthly":[],"reconciliation":{"issues":[]}
+            }""")
+        }
+        compose.setContent { LedgerTheme(false) { LedgerApp(model, compose.activity, { it() }, synchronize = false) } }
+        compose.onNodeWithTag("home-grid").performScrollToNode(hasText("Not allotted"))
+        compose.onNodeWithText("Not allotted").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Applications", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("records-list").performScrollToNode(hasText("Applied total"))
+        compose.onNodeWithText("Applied total").assertIsDisplayed()
+        compose.onNodeWithText("₹29,928.00").assertIsDisplayed()
+        compose.onNodeWithText("Blocked in bank").assertIsDisplayed()
+        compose.onNodeWithTag("records-list").performScrollToNode(hasText("Mark Completed"))
+        compose.onNodeWithText("Mark Completed").assertIsDisplayed()
+        compose.onNodeWithTag("records-list").performScrollToNode(hasText("Mark ₹14,964.00 blocked (2)"))
+        compose.onNodeWithText("Mark ₹14,964.00 blocked (2)").assertIsDisplayed()
+        compose.onNodeWithText("Money unblocked (2)").assertIsDisplayed()
+        screenshot("android-applications-overhaul")
+        compose.onNodeWithTag("records-list").performScrollToNode(hasText("Add applicants"))
+        compose.onNodeWithText("Add applicants").performClick()
+        compose.onNodeWithText("Who applied?").assertIsDisplayed()
+        compose.onNodeWithText("Select everyone").assertIsDisplayed()
+        screenshot("android-add-applicants-sheet")
+    }
+
+    @Test fun snapshotIndexResolvesPeopleIposAndReversalsInOnePass() {
+        val snapshot = JSONObject("""{
+            "kpis": {"capital": "100000", "cash": "85000"},
+            "people": [{"id": "p1", "name": "Priya Sharma"}],
+            "ipos": [{"id": "i1", "company": "Matangi Rubber"}],
+            "applications": [{"id": "a1", "ipo_id": "i1", "participant_id": "p1", "reference": "APP-1"}],
+            "agreements": [{"id": "g1", "application_id": "a1", "participant_bps": 4000}],
+            "investments": [],
+            "trades": [],
+            "settlements": [],
+            "journals": [
+                {"id": "j1", "kind": "Opening Capital", "reference": "OPEN-1", "date": "2026-12-01", "created_at": "2026-12-01T00:00:00Z", "amount": "100000", "lines": [{"account_code": "bank", "signed": "100000"}, {"account_code": "capital", "signed": "-100000"}]},
+                {"id": "j2", "kind": "Correction / reversal", "reference": "REV-1", "date": "2026-12-02", "created_at": "2026-12-02T00:00:00Z", "reversal_of": "j1", "amount": "100000", "lines": [{"account_code": "capital", "signed": "100000"}, {"account_code": "bank", "signed": "-100000"}]}
+            ],
+            "reconciliation": {"issues": []}
+        }""")
+        val idx = snapshot.toSnapshotIndex()
+        org.junit.Assert.assertEquals("Priya Sharma", idx.personName("p1"))
+        org.junit.Assert.assertEquals("Matangi Rubber", idx.ipoName("i1"))
+        org.junit.Assert.assertEquals(1, idx.appsByIpo["i1"]?.size)
+        org.junit.Assert.assertNotNull(idx.agreementsByApp["a1"])
+        org.junit.Assert.assertTrue("j1" in idx.reversedJournalIds)
+        val records = snapshot.ledgerRecords(idx)
+        org.junit.Assert.assertEquals(2, records.size)
+        org.junit.Assert.assertTrue(records[0].reversed)
+        org.junit.Assert.assertFalse(records[1].reversed)
+    }
+
     private fun demoModel() = LedgerModel(ApplicationProvider.getApplicationContext()).apply {
         authenticated = true
         locked = false

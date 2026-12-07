@@ -3,7 +3,7 @@ android {
     namespace = "com.ipoledger.app"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.ipoledger.app"; minSdk = 28; targetSdk = 36; versionCode = 7; versionName = "0.3.3"
+        applicationId = "com.ipoledger.app"; minSdk = 28; targetSdk = 36; versionCode = 8; versionName = "0.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "DEFAULT_API_BASE_URL", "\"https://m-management-eta.vercel.app\"")
     }
@@ -16,7 +16,7 @@ android {
             val optimize = providers.gradleProperty("ledgerOptimizeSideload").map { it.toBooleanStrict() }.getOrElse(true)
             isMinifyEnabled = optimize
             isShrinkResources = optimize
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     buildFeatures { compose = true; buildConfig = true }

@@ -21,7 +21,6 @@ import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.People
-import androidx.compose.material.icons.rounded.StackedBarChart
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -105,20 +104,7 @@ fun AdaptiveNavigation(selected: String, window: AdaptiveWindow, choose: (String
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (window.heightDp >= 600) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(vertical = 10.dp).size(42.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Rounded.StackedBarChart,
-                            null,
-                            Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-                }
+                LedgerLogoBadge(size = 42.dp, modifier = Modifier.padding(vertical = 10.dp))
             }
             destinations.forEach { dest ->
                 val active = selected == dest.key

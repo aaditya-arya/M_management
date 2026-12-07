@@ -1,5 +1,6 @@
 package com.ipoledger.app
 
+import org.json.JSONObject
 import java.math.BigDecimal
 import java.util.Locale
 
@@ -23,6 +24,65 @@ data class LedgerScope(
 )
 data class LedgerTotals(val inflow: BigDecimal, val outflow: BigDecimal, val net: BigDecimal, val debit: BigDecimal, val credit: BigDecimal) {
     val balanced: Boolean get() = debit.compareTo(credit) == 0
+}
+
+/** O(N) pre-indexed snapshot lookup structure to avoid repeated O(N^2) JSON traversals during composition. */
+data class SnapshotIndex(
+    val kpis: JSONObject,
+    val people: List<JSONObject>,
+    val ipos: List<JSONObject>,
+    val apps: List<JSONObject>,
+    val investments: List<JSONObject>,
+    val trades: List<JSONObject>,
+    val settlements: List<JSONObject>,
+    val journals: List<JSONObject>,
+    val issues: List<JSONObject>,
+    val peopleById: Map<String, JSONObject>,
+    val iposById: Map<String, JSONObject>,
+    val appsById: Map<String, JSONObject>,
+    val appsByIpo: Map<String, List<JSONObject>>,
+    val agreementsByApp: Map<String, JSONObject>,
+    val investmentsByApp: Map<String, JSONObject>,
+    val reversedJournalIds: Set<String>
+) {
+    fun personName(id: String): String = peopleById[id]?.s("name") ?: "Capital provider"
+    fun ipoName(id: String): String = iposById[id]?.s("company") ?: "Issue"
+}
+
+fun JSONObject.toSnapshotIndex(): SnapshotIndex {
+    val kpis = optJSONObject("kpis") ?: JSONObject()
+    val people = rows("people")
+    val ipos = rows("ipos")
+    val apps = rows("applications")
+    val investments = rows("investments")
+    val trades = rows("trades")
+    val settlements = rows("settlements")
+    val agreements = rows("agreements")
+    val journals = rows("journals")
+    val issues = optJSONObject("reconciliation")?.rows("issues") ?: emptyList()
+    val reversedSet = HashSet<String>(journals.size)
+    for (j in journals) {
+        val rev = j.s("reversal_of")
+        if (rev.isNotBlank()) reversedSet.add(rev)
+    }
+    return SnapshotIndex(
+        kpis = kpis,
+        people = people,
+        ipos = ipos,
+        apps = apps,
+        investments = investments,
+        trades = trades,
+        settlements = settlements,
+        journals = journals,
+        issues = issues,
+        peopleById = people.associateBy { it.s("id") },
+        iposById = ipos.associateBy { it.s("id") },
+        appsById = apps.associateBy { it.s("id") },
+        appsByIpo = apps.groupBy { it.s("ipo_id") },
+        agreementsByApp = agreements.associateBy { it.s("application_id") },
+        investmentsByApp = investments.associateBy { it.s("application_id") },
+        reversedJournalIds = reversedSet
+    )
 }
 
 fun filterLedger(records: List<LedgerRecordView>, scope: LedgerScope): List<LedgerRecordView> = records.filter { row ->

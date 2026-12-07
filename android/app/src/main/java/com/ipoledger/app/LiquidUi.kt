@@ -12,6 +12,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,9 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -42,6 +45,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
@@ -64,6 +68,17 @@ data class AllocationSegment(
 
 enum class StatusTone { Mint, Amber, Rose, Aurora, Neutral }
 
+@Composable
+fun LedgerLogoBadge(size: Dp = 40.dp, modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(id = R.drawable.ic_ledger),
+        contentDescription = "Ledger logo",
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.28f))
+    )
+}
+
 fun Modifier.pressScale(
     interactionSource: MutableInteractionSource,
     pressedScale: Float = 0.97f
@@ -81,114 +96,79 @@ fun Modifier.pressScale(
 }
 
 /**
- * Iridescent periwinkle-pink-violet aurora mesh with a soft diagonal diamond halftone overlay
- * dissolving smoothly into the page background.
+ * Lightweight, GPU-cached emerald & lime ambient glow dissolving into the page canvas.
  */
 @Composable
 fun AuroraDotMeshBackground(modifier: Modifier = Modifier) {
     val canvasColor = MaterialTheme.colorScheme.background
     val light = canvasColor.luminance() > 0.5f
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        val meshBottom = h * 0.72f
-        drawRect(canvasColor)
-        drawRect(
-            brush = Brush.radialGradient(
+    Box(
+        modifier = modifier.drawWithCache {
+            val w = size.width
+            val h = size.height
+            val meshBottom = h * 0.68f
+            val topLeftGlow = Brush.radialGradient(
                 colors = listOf(
-                    AuroraBlue.copy(alpha = if (light) 0.85f else 0.50f),
-                    AuroraViolet.copy(alpha = if (light) 0.45f else 0.25f),
+                    LimeAccent.copy(alpha = if (light) 0.48f else 0.24f),
+                    AuroraBlue.copy(alpha = if (light) 0.22f else 0.14f),
                     Color.Transparent
                 ),
-                center = Offset(w * 0.14f, h * 0.10f),
+                center = Offset(w * 0.15f, h * 0.10f),
                 radius = w * 0.85f
-            ),
-            size = Size(w, meshBottom)
-        )
-        drawRect(
-            brush = Brush.radialGradient(
+            )
+            val topRightGlow = Brush.radialGradient(
                 colors = listOf(
-                    AuroraPink.copy(alpha = if (light) 0.90f else 0.52f),
-                    AuroraViolet.copy(alpha = if (light) 0.55f else 0.30f),
+                    AuroraPink.copy(alpha = if (light) 0.34f else 0.20f),
+                    LimeAccent.copy(alpha = if (light) 0.18f else 0.10f),
                     Color.Transparent
                 ),
-                center = Offset(w * 0.86f, h * 0.18f),
-                radius = w * 0.92f
-            ),
-            size = Size(w, meshBottom)
-        )
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    AuroraViolet.copy(alpha = if (light) 0.65f else 0.35f),
-                    Color.Transparent
-                ),
-                center = Offset(w * 0.28f, h * 0.42f),
-                radius = w * 0.72f
-            ),
-            size = Size(w, meshBottom)
-        )
-
-        // Halftone diamond dot grid in the upper aurora zone.
-        val step = 18.dp.toPx()
-        val dotRadius = 3.2.dp.toPx()
-        val maxY = h * 0.58f
-        var row = 0
-        var y = step * 0.4f
-        while (y < maxY) {
-            val fade = (1f - (y / maxY)).coerceIn(0f, 1f)
-            val xOffset = if (row % 2 == 0) 0f else step * 0.5f
-            var x = -step + xOffset
-            while (x < w + step) {
-                drawCircle(
-                    color = Color.White.copy(alpha = fade * fade * (if (light) 0.26f else 0.14f)),
-                    radius = dotRadius * (0.55f + 0.45f * fade),
-                    center = Offset(x, y)
-                )
-                x += step
-            }
-            y += step * 0.86f
-            row++
-        }
-
-        // Smooth vertical dissolve into the solid lower background.
-        drawRect(
-            brush = Brush.verticalGradient(
+                center = Offset(w * 0.85f, h * 0.20f),
+                radius = w * 0.85f
+            )
+            val dissolve = Brush.verticalGradient(
                 colorStops = arrayOf(
                     0.0f to Color.Transparent,
-                    0.34f to Color.Transparent,
-                    0.56f to canvasColor.copy(alpha = 0.85f),
-                    0.68f to canvasColor,
+                    0.35f to Color.Transparent,
+                    0.62f to canvasColor.copy(alpha = 0.88f),
+                    0.75f to canvasColor,
                     1.0f to canvasColor
                 )
             )
-        )
-    }
+            onDrawBehind {
+                drawRect(canvasColor)
+                drawRect(brush = topLeftGlow, size = Size(w, meshBottom))
+                drawRect(brush = topRightGlow, size = Size(w, meshBottom))
+                drawRect(brush = dissolve)
+            }
+        }
+    )
 }
 
-/** Soft pink-violet-blue aura glowing from the top-right corner of the hero card. */
+/** Soft lime-emerald aura glowing from the top-right corner of hero cards, cached per size. */
 @Composable
 fun AuroraCornerGlow(modifier: Modifier = Modifier) {
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    Canvas(modifier) {
-        drawCircle(
-            brush = Brush.radialGradient(
+    Box(
+        modifier = modifier.drawWithCache {
+            val center = Offset(size.width * 0.86f, size.height * 0.14f)
+            val radius = size.width * 0.62f
+            val glow = Brush.radialGradient(
                 colors = listOf(
-                    AuroraPink.copy(alpha = if (light) 0.36f else 0.24f),
-                    AuroraViolet.copy(alpha = if (light) 0.26f else 0.18f),
-                    AuroraBlue.copy(alpha = if (light) 0.16f else 0.10f),
+                    LimeAccent.copy(alpha = if (light) 0.32f else 0.20f),
+                    AuroraPink.copy(alpha = if (light) 0.18f else 0.12f),
                     Color.Transparent
                 ),
-                center = Offset(size.width * 0.82f, size.height * 0.12f),
-                radius = size.width * 0.62f
-            ),
-            radius = size.width * 0.62f,
-            center = Offset(size.width * 0.82f, size.height * 0.12f)
-        )
-    }
+                center = center,
+                radius = radius
+            )
+            onDrawBehind {
+                drawCircle(brush = glow, radius = radius, center = center)
+            }
+        }
+    )
 }
 
-/** Tactile segmented allocation bar with iridescent, dotted, and hatched blocks. */
+/** Tactile segmented allocation bar with cached brushes and clip paths. */
 @Composable
 fun SegmentedAllocationBar(
     segments: List<AllocationSegment>,
@@ -248,106 +228,84 @@ fun SegmentedAllocationBar(
                         feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onSelect(segment.key)
                     }
-            ) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val corner = CornerRadius(16.dp.toPx())
-                    when (segment.pattern) {
-                        SegmentPattern.AuroraGradient -> {
-                            drawRoundRect(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(AuroraPink, AuroraViolet, AuroraBlue),
-                                    start = Offset(0f, size.height * 0.2f),
-                                    end = Offset(size.width, size.height * 0.9f)
-                                ),
-                                cornerRadius = corner
-                            )
+                    .drawWithCache {
+                        val corner = CornerRadius(16.dp.toPx())
+                        val clipShape = Path().apply {
+                            addRoundRect(RoundRect(0f, 0f, size.width, size.height, corner))
                         }
-                        SegmentPattern.Dotted -> {
-                            drawRoundRect(color = surfaceVariant, cornerRadius = corner)
-                            val path = Path().apply {
-                                addRoundRect(
-                                    androidx.compose.ui.geometry.RoundRect(
-                                        0f, 0f, size.width, size.height, corner
-                                    )
-                                )
-                            }
-                            clipPath(path) {
-                                val step = 9.dp.toPx()
-                                val radius = 1.6.dp.toPx()
-                                var row = 0
-                                var y = step * 0.5f
-                                while (y < size.height + step) {
-                                    var x = if (row % 2 == 0) step * 0.4f else step * 0.9f
-                                    while (x < size.width + step) {
-                                        drawCircle(dotTint, radius, Offset(x, y))
-                                        x += step
+                        val auroraBrush = Brush.linearGradient(
+                            colors = listOf(LimeAccent, AuroraPink, AuroraBlue),
+                            start = Offset(0f, size.height * 0.2f),
+                            end = Offset(size.width, size.height * 0.9f)
+                        )
+                        val verticalBrush = Brush.verticalGradient(
+                            listOf(AuroraBlue.copy(alpha = 0.38f), LimeAccent.copy(alpha = 0.34f))
+                        )
+                        onDrawBehind {
+                            when (segment.pattern) {
+                                SegmentPattern.AuroraGradient -> drawRoundRect(brush = auroraBrush, cornerRadius = corner)
+                                SegmentPattern.Dotted -> {
+                                    drawRoundRect(color = surfaceVariant, cornerRadius = corner)
+                                    clipPath(clipShape) {
+                                        val step = 9.dp.toPx()
+                                        val radius = 1.6.dp.toPx()
+                                        var row = 0
+                                        var y = step * 0.5f
+                                        while (y < size.height + step) {
+                                            var x = if (row % 2 == 0) step * 0.4f else step * 0.9f
+                                            while (x < size.width + step) {
+                                                drawCircle(dotTint, radius, Offset(x, y))
+                                                x += step
+                                            }
+                                            y += step * 0.85f
+                                            row++
+                                        }
                                     }
-                                    y += step * 0.85f
-                                    row++
                                 }
-                            }
-                        }
-                        SegmentPattern.DiagonalHatch -> {
-                            drawRoundRect(color = surfaceVariant, cornerRadius = corner)
-                            val path = Path().apply {
-                                addRoundRect(
-                                    androidx.compose.ui.geometry.RoundRect(
-                                        0f, 0f, size.width, size.height, corner
-                                    )
-                                )
-                            }
-                            clipPath(path) {
-                                val gap = 6.dp.toPx()
-                                val stroke = 1.6.dp.toPx()
-                                val count = ceil((size.width + size.height) / gap).toInt()
-                                for (i in -count..count) {
-                                    val x = i * gap
-                                    drawLine(
-                                        color = hatchTint,
-                                        start = Offset(x, 0f),
-                                        end = Offset(x + size.height, size.height),
-                                        strokeWidth = stroke
-                                    )
+                                SegmentPattern.DiagonalHatch -> {
+                                    drawRoundRect(color = surfaceVariant, cornerRadius = corner)
+                                    clipPath(clipShape) {
+                                        val gap = 6.dp.toPx()
+                                        val stroke = 1.6.dp.toPx()
+                                        val count = ceil((size.width + size.height) / gap).toInt()
+                                        for (i in -count..count) {
+                                            val x = i * gap
+                                            drawLine(
+                                                color = hatchTint,
+                                                start = Offset(x, 0f),
+                                                end = Offset(x + size.height, size.height),
+                                                strokeWidth = stroke
+                                            )
+                                        }
+                                    }
                                 }
+                                SegmentPattern.VerticalTint -> drawRoundRect(brush = verticalBrush, cornerRadius = corner)
                             }
-                        }
-                        SegmentPattern.VerticalTint -> {
-                            drawRoundRect(
-                                brush = Brush.verticalGradient(
-                                    listOf(AuroraBlue.copy(alpha = 0.38f), AuroraViolet.copy(alpha = 0.28f))
-                                ),
-                                cornerRadius = corner
-                            )
                         }
                     }
-                }
-            }
+            )
         }
     }
 }
 
-/** Layered reflection and a soft shadow without blurring the text or controls. */
+/** Crisp, lightweight surface elevation with hairline sage border. */
 @Composable
 fun Modifier.liquidGlass(
     shape: Shape = RoundedCornerShape(24.dp),
     tint: Color = MaterialTheme.colorScheme.surface,
-    elevation: Dp = 6.dp
+    elevation: Dp = 2.dp
 ): Modifier {
-    val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val borderColor = MaterialTheme.colorScheme.outlineVariant
     return this
-        .shadow(elevation, shape, clip = false,
-            ambientColor = Color.Black.copy(alpha = 0.10f),
-            spotColor = Color.Black.copy(alpha = 0.15f))
-        .background(Brush.linearGradient(listOf(
-            if (light) Color.White.copy(alpha = 0.94f) else Color(0xFF34343F),
-            tint.copy(alpha = 0.96f),
-            if (light) Color(0xFFE9E9F0).copy(alpha = 0.90f) else tint
-        )), shape)
-        .border(1.dp, Brush.linearGradient(listOf(
-            Color.White.copy(alpha = if (light) 0.95f else 0.28f),
-            Color.White.copy(alpha = 0.10f),
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-        )), shape)
+        .shadow(
+            elevation = elevation,
+            shape = shape,
+            clip = false,
+            ambientColor = Color.Black.copy(alpha = 0.06f),
+            spotColor = Color.Black.copy(alpha = 0.08f)
+        )
+        .background(tint, shape)
+        .border(1.dp, borderColor, shape)
 }
 
 @Composable
@@ -358,11 +316,12 @@ fun GlassPanel(
 ) {
     val shape = RoundedCornerShape(radius)
     Surface(
-        modifier = modifier.liquidGlass(shape),
+        modifier = modifier,
         shape = shape,
-        color = Color.Transparent,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         tonalElevation = 0.dp,
-        shadowElevation = 0.dp
+        shadowElevation = 1.dp
     ) {
         Column(content = content)
     }
@@ -387,22 +346,22 @@ fun GlassTextField(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val borderColor by animateColorAsState(
-        targetValue = if (focused) AuroraViolet else MaterialTheme.colorScheme.outlineVariant,
-        animationSpec = tween(180),
+        targetValue = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        animationSpec = tween(160),
         label = "field border"
     )
     val fillColor by animateColorAsState(
         targetValue = if (focused) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant,
-        animationSpec = tween(180),
+        animationSpec = tween(160),
         label = "field fill"
     )
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(18.dp)
     TextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier
-            .liquidGlass(shape, fillColor, if (focused) 5.dp else 2.dp)
-            .then(if (focused) Modifier.border(1.5.dp, borderColor, shape) else Modifier),
+            .background(fillColor, shape)
+            .border(if (focused) 1.5.dp else 1.dp, borderColor, shape),
         enabled = enabled,
         readOnly = readOnly,
         label = label,
@@ -429,14 +388,6 @@ fun GlassTextField(
 }
 
 @Composable
-fun glassBrush(): Brush = Brush.linearGradient(
-    listOf(
-        MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
-        MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
-    )
-)
-
-@Composable
 fun LiquidButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -452,23 +403,20 @@ fun LiquidButton(
         modifier = modifier
             .pressScale(interaction)
             .graphicsLayer { alpha = if (enabled) 1f else 0.48f }
-            .shadow(if (pressed || !enabled) 1.dp else 7.dp, shape,
-                ambientColor = Color.Black.copy(alpha = 0.12f),
-                spotColor = Color.Black.copy(alpha = 0.20f))
-            .background(Brush.verticalGradient(listOf(
-                primary.copy(alpha = 0.80f), primary, primary
-            )), shape)
-            .border(1.dp, Brush.verticalGradient(listOf(
-                Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0.04f)
-            )), shape),
+            .shadow(
+                if (pressed || !enabled) 0.dp else 4.dp,
+                shape,
+                ambientColor = Color.Black.copy(alpha = 0.08f),
+                spotColor = Color.Black.copy(alpha = 0.14f)
+            ),
         enabled = enabled,
         shape = shape,
         interactionSource = interaction,
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.Transparent,
+            containerColor = primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            disabledContainerColor = Color.Transparent,
+            disabledContainerColor = primary,
             disabledContentColor = MaterialTheme.colorScheme.onPrimary
         ),
         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 15.dp),
@@ -501,9 +449,10 @@ fun QuickActionCircle(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Surface(
-            modifier = Modifier.size(52.dp).liquidGlass(CircleShape, MaterialTheme.colorScheme.surfaceVariant, 3.dp),
+            modifier = Modifier.size(50.dp),
             shape = CircleShape,
-            color = Color.Transparent
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -529,10 +478,10 @@ fun QuickActionCircle(
 fun StatusPill(text: String, tone: StatusTone = StatusTone.Neutral, modifier: Modifier = Modifier) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val (bg, fg) = when (tone) {
-        StatusTone.Mint -> (if (dark) Color(0xFF172B23) else MintSoft) to (if (dark) Color(0xFF3FD095) else MintPositive)
+        StatusTone.Mint -> (if (dark) Color(0xFF153024) else MintSoft) to (if (dark) Color(0xFF3FD095) else MintPositive)
         StatusTone.Amber -> (if (dark) Color(0xFF2D2315) else AmberSoft) to (if (dark) Color(0xFFF5B65B) else AmberWarn)
         StatusTone.Rose -> (if (dark) Color(0xFF341920) else RoseSoft) to (if (dark) Color(0xFFFF7B8C) else RoseNegative)
-        StatusTone.Aurora -> (if (dark) Color(0xFF2B223C) else AuroraBlush) to (if (dark) Color(0xFFE7B6FF) else Color(0xFF7B3FC8))
+        StatusTone.Aurora -> (if (dark) Color(0xFF233829) else LimeSoft) to (if (dark) Color(0xFFB8E068) else EmeraldForest)
         StatusTone.Neutral -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(modifier = modifier, shape = RoundedCornerShape(999.dp), color = bg) {
@@ -578,7 +527,7 @@ fun entryPlaceholder(key: String, number: Boolean): String = when (key) {
     "amount", "actual_debit", "price", "bid", "block_amount", "purchase_charges", "charges" -> "0.00"
     "name" -> "Enter their full name"
     "company" -> "Enter the company name"
-    "symbol" -> "Exchange symbol"
+    "symbol" -> "Optional short label"
     "reference" -> "UTR, bank or document reference"
     "phone" -> "Phone number"
     "notes" -> "Add useful context"
