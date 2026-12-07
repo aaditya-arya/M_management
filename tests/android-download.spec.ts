@@ -1,9 +1,13 @@
+import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
+
+const fixtureBody = 'APK flow fixture';
+const fixtureSha256 = createHash('sha256').update(fixtureBody).digest('hex');
 
 const release = {
   version: '0.3.1', url: '/downloads/Ledger-0.3.1-testing.apk',
   sourceUrl: 'https://github.com/aaditya-arya/M_management/releases/download/android-v0.3.1-testing/Ledger-0.3.1-testing.apk',
-  sha256: 'a'.repeat(64), sizeBytes: 62672880, minimumAndroid: '9',
+  sha256: fixtureSha256, sizeBytes: Buffer.byteLength(fixtureBody), minimumAndroid: '9',
 };
 
 test.beforeEach(async ({ page }) => {
@@ -16,7 +20,7 @@ test('Android download starts from this website without visiting GitHub', async 
   await page.route('**/android-release.json', route => route.fulfill({ json: release }));
   await page.route('**/downloads/*.apk', route => route.fulfill({
     contentType: 'application/vnd.android.package-archive',
-    headers: { 'Content-Disposition': 'attachment; filename="Ledger-0.3.1-testing.apk"' }, body: 'APK flow fixture',
+    headers: { 'Content-Disposition': 'attachment; filename="Ledger-0.3.1-testing.apk"' }, body: fixtureBody,
   }));
   const githubRequests: string[] = [];
   page.on('request', request => { if (new URL(request.url()).hostname === 'github.com') githubRequests.push(request.url()); });
@@ -25,15 +29,37 @@ test('Android download starts from this website without visiting GitHub', async 
   const link = dialog.getByRole('link', { name: 'Download Android app', exact: true });
   await expect(link).toHaveAttribute('href', release.url);
   await expect(link).toHaveAttribute('download', '');
+  await expect(dialog.locator('.direct-apk-link')).toContainText('/downloads/Ledger-0.3.1-testing.apk');
+  await expect(dialog.getByRole('button', { name: 'Copy direct APK link' })).toBeVisible();
   const downloaded = page.waitForEvent('download');
   await link.click();
   const apk = await downloaded;
   expect(apk.suggestedFilename()).toBe('Ledger-0.3.1-testing.apk');
   expect(await apk.failure()).toBeNull();
   expect(githubRequests).toEqual([]);
-  await expect(dialog.getByRole('link', { name: 'Download from GitHub instead' })).toHaveAttribute('href', release.sourceUrl);
+  await expect(dialog.getByRole('link', { name: 'Download from GitHub instead' })).toHaveCount(0);
   await expect(dialog.getByText('Download requested.', { exact: false })).toBeVisible();
   await page.screenshot({ path: 'artifacts/android-download-cdn.png', fullPage: true });
+});
+
+test('Direct in-browser download verifies and saves the APK from website CDN without GitHub', async ({ page }) => {
+  await page.route('**/android-release.json', route => route.fulfill({ json: release }));
+  await page.route('**/downloads/*.apk', route => route.fulfill({
+    contentType: 'application/vnd.android.package-archive',
+    headers: { 'Content-Length': String(release.sizeBytes) },
+    body: fixtureBody,
+  }));
+  const githubRequests: string[] = [];
+  page.on('request', request => { if (new URL(request.url()).hostname === 'github.com') githubRequests.push(request.url()); });
+  await page.goto('/?download=android');
+  const dialog = page.getByRole('dialog');
+  const downloaded = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Direct in-browser download' }).click();
+  const apk = await downloaded;
+  expect(apk.suggestedFilename()).toBe('Ledger-0.3.1-testing.apk');
+  expect(await apk.failure()).toBeNull();
+  expect(githubRequests).toEqual([]);
+  await expect(dialog.getByRole('status').filter({ hasText: 'Verified and saved Ledger-0.3.1-testing.apk.' })).toBeVisible();
 });
 
 test('invalid download metadata shows an error and no download button', async ({ page }) => {

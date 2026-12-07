@@ -84,10 +84,18 @@ dialog[open] { animation: surface-arrive 240ms cubic-bezier(.2,.8,.2,1); }
 .install-steps { padding-left: 22px; margin: 28px 0; display: grid; gap: 24px; }
 .install-steps li { padding-left: 6px; }
 .install-steps p { color: var(--muted); font-size: .875rem; line-height: 1.65; margin-top: 8px; }
-.workspace-address { display: flex; min-width: 0; gap: 8px; align-items: center; padding: 10px 12px; margin-top: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-alt); }
-.workspace-address code { min-width: 0; flex: 1; font-size: .875rem; }
+.workspace-address, .direct-apk-link { display: flex; min-width: 0; gap: 8px; align-items: center; padding: 10px 12px; margin-top: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-alt); }
+.workspace-address code, .direct-apk-link code { min-width: 0; flex: 1; font-size: .875rem; }
+.direct-apk-link-wrap { margin-top: 16px; }
+.direct-apk-label { display: block; font-size: .8rem; color: var(--muted); }
+.direct-apk-link { margin-top: 6px; }
 .install-note { color: var(--text)!important; }
 .android-download { width: 100%; justify-content: center; min-height: 50px; margin-top: 22px; }
+.android-stream-download { width: 100%; justify-content: center; min-height: 46px; margin-top: 10px; }
+.download-progress-card { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-alt); }
+.download-progress-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .85rem; color: var(--text); margin-bottom: 8px; }
+.download-progress { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.download-progress > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--green), var(--lime)); transition: width 120ms ease-out; }
 .download-integrity { font-size: .75rem; color: var(--muted); margin-top: 20px; }
 .download-integrity summary { cursor: pointer; }
 .download-integrity p { margin: 12px 0 5px; }
