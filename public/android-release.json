@@ -1,12 +1,12 @@
 {
-  "version": "0.3.3",
-  "url": "/downloads/Ledger-0.3.3-testing.apk",
-  "sourceUrl": "https://github.com/aaditya-arya/M_management/releases/download/android-v0.3.3-testing/Ledger-0.3.3-testing.apk",
-  "sha256": "77c1f2b4f762c95e0500734880ec4522bdd6c5c71e54cc26a7cca2c78f3afcf2",
-  "sizeBytes": 45368789,
+  "version": "0.4.0",
+  "url": "/downloads/Ledger-0.4.0-testing.apk",
+  "sourceUrl": "https://github.com/aaditya-arya/M_management/releases/download/android-v0.4.0-testing/Ledger-0.4.0-testing.apk",
+  "sha256": "72a2509f90d9cff0181e88170fd58b117cbbe9b0e120e2bbbe2263b4b8377b3e",
+  "sizeBytes": 2976320,
   "minimumAndroid": "9",
-  "sourceCommit": "e92ef7067bd89d738688ed75d00384c65e9fb3e3",
+  "sourceCommit": "ea1e646b23a3c0d4f3bf0a9f2b00280a486e0a28",
   "signingCertificateSha256": "c3c7a00edeaa6e0b0e3581af4bc970f3657ddba0e050b9779208e63a8b0d84ff",
-  "requiresFreshInstall": true,
-  "installationNote": "Testing certificate changed. Android cannot update an installed 0.3.1 build in place. Before removing the older app, confirm your records are synced to the website; uninstalling clears its saved sign-in and offline copies."
+  "requiresFreshInstall": false,
+  "installationNote": ""
 }
